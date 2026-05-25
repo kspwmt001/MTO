@@ -1,0 +1,1649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MTO(W) — Fleet Management</title>
+<link href="https://fonts.googleapis.com/css2?family=Jura:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root {
+  --org: #E65C00; --org-dim: #FFF0E6;
+  --blu: #0052CC; --blu-dim: #E5F0FF;
+  --bg: #F3F4F6; --bg2: #E5E7EB; --bg3: #D1D5DB;
+  --card: #FFFFFF; --card2: #F9FAFB;
+  --border: #D1D5DB; --border2: #9CA3AF;
+  --txt: #111827; --txt2: #4B5563; --txt3: #6B7280;
+  --grn: #059669; --grn-dim: #D1FAE5;
+  --red: #DC2626; --red-dim: #FEE2E2;
+  --ylw: #D97706; --ylw-dim: #FEF3C7;
+  --f: 'Eurostile', 'Jura', sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--txt);font-family:var(--f);overflow-x:hidden;min-height:100vh;font-size:15px;}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;background-image:linear-gradient(rgba(0,0,0,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,0,0,0.03) 1px,transparent 1px);background-size:40px 40px;}
+/* LOGIN */
+#login-screen{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;background:var(--bg);}
+.login-card{position:relative;z-index:2;width:min(460px,94vw);background:var(--card);border:1px solid var(--border);border-radius:8px;box-shadow:0 20px 40px rgba(0,0,0,0.08);padding:48px 40px 40px;}
+.login-card::before{content:'';position:absolute;top:0;left:0;right:0;height:4px;background:var(--blu);border-radius:8px 8px 0 0;}
+.badge-org{width:75px;height:75px;margin:0 auto 20px;border:3px solid var(--blu);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;color:var(--blu);background:var(--blu-dim);}
+.login-h1{font-size:28px;font-weight:700;text-align:center;color:var(--txt);letter-spacing:2px;margin-bottom:4px;}
+.login-h2{font-size:13px;letter-spacing:2px;color:var(--txt2);text-align:center;text-transform:uppercase;margin-bottom:32px;}
+.login-div{height:1px;background:var(--border);margin:0 0 28px;}
+.login-lbl{font-size:13px;font-weight:600;letter-spacing:1px;color:var(--txt2);text-transform:uppercase;margin-bottom:8px;display:block;}
+.login-inp{width:100%;background:var(--card2);border:1px solid var(--border);color:var(--txt);font-family:var(--f);font-size:16px;padding:14px 16px;border-radius:4px;outline:none;margin-bottom:20px;transition:.2s;}
+.login-inp:focus{border-color:var(--blu);box-shadow:0 0 0 3px var(--blu-dim);background:var(--card);}
+.login-btn{width:100%;padding:16px;border:none;border-radius:4px;background:var(--blu);color:#fff;font-family:var(--f);font-size:15px;font-weight:700;letter-spacing:2px;text-transform:uppercase;cursor:pointer;transition:.2s;margin-top:8px;}
+.login-btn:hover{background:#0043A8;box-shadow:0 4px 12px rgba(0,82,204,0.3);}
+.login-err{color:var(--red);font-size:13px;font-weight:600;text-align:center;margin-top:16px;min-height:18px;}
+.login-hint{text-align:center;margin-top:20px;font-size:12px;color:var(--txt3);letter-spacing:1px;}
+/* APP */
+#app{display:none;flex-direction:column;min-height:100vh;position:relative;z-index:1;}
+/* TOPBAR */
+.topbar{background:var(--card);border-bottom:1px solid var(--border);height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;position:sticky;top:0;z-index:50;box-shadow:0 2px 10px rgba(0,0,0,0.03);}
+.tb-logo{font-size:22px;font-weight:700;letter-spacing:2px;color:var(--blu);}
+.tb-sub{font-size:12px;font-weight:600;color:var(--txt2);letter-spacing:1px;text-transform:uppercase;padding-left:16px;border-left:1px solid var(--border);margin-left:16px;}
+.tb-r{display:flex;align-items:center;gap:16px;}
+.live-dot{width:10px;height:10px;background:var(--grn);border-radius:50%;animation:blink 1.5s ease-in-out infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.live-lbl{font-size:12px;font-weight:700;color:var(--grn);letter-spacing:1px;}
+.tb-time{font-size:14px;font-weight:500;color:var(--txt2);}
+.logout-btn{background:transparent;border:1px solid var(--border2);border-radius:4px;color:var(--txt2);font-family:var(--f);font-size:12px;font-weight:600;letter-spacing:1px;text-transform:uppercase;padding:8px 16px;cursor:pointer;transition:.2s;}
+.logout-btn:hover{border-color:var(--txt);color:var(--txt);background:var(--bg2);}
+/* SAVE INDICATOR */
+.save-ind{font-size:12px;font-weight:600;letter-spacing:1px;padding:6px 14px;border-radius:4px;transition:.3s;}
+.save-ind.saved{color:var(--grn);background:var(--grn-dim);}
+.save-ind.saving{color:var(--ylw);background:var(--ylw-dim);}
+.save-ind.unsaved{color:var(--red);background:var(--red-dim);}
+/* LAYOUT */
+.body-wrap{display:flex;flex:1;}
+/* SIDEBAR */
+.sidebar{width:260px;flex-shrink:0;background:var(--card);border-right:1px solid var(--border);padding:24px 0;display:flex;flex-direction:column;gap:4px;}
+.nav-sec{font-size:11px;font-weight:800;letter-spacing:2px;color:var(--blu);text-transform:uppercase;padding:10px 16px;margin:10px 12px 4px;background:var(--blu-dim);border:1px solid rgba(0,82,204,0.2);border-radius:5px;line-height:1;}
+.nav-item{display:flex;align-items:center;gap:12px;padding:12px 24px;cursor:pointer;font-size:15px;font-weight:600;color:var(--txt2);border-left:4px solid transparent;transition:.15s;}
+.nav-item:hover{color:var(--blu);background:var(--blu-dim);}
+.nav-item.active{color:var(--blu);border-left-color:var(--blu);background:var(--blu-dim);}
+/* MAIN */
+.main{flex:1;padding:32px;overflow:auto;}
+/* PAGE HEADER */
+.ph{margin-bottom:32px;}
+.pt{font-size:32px;font-weight:700;letter-spacing:1px;color:var(--txt);}
+.pt .o{color:var(--blu);}
+.ps{font-size:14px;font-weight:500;color:var(--txt3);letter-spacing:1px;text-transform:uppercase;margin-top:6px;}
+/* STAT CARDS */
+.sg{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:18px;margin-bottom:32px;}
+.sc{background:var(--card);border-radius:6px;padding:22px;position:relative;overflow:hidden;border:1px solid var(--border);box-shadow:0 4px 6px rgba(0,0,0,0.02);}
+.sc::before{content:'';position:absolute;top:0;left:0;right:0;height:4px;}
+.sc.org::before{background:var(--txt);}
+.sc.blu::before{background:var(--blu);}
+.sc.grn::before{background:var(--grn);}
+.sc.red::before{background:var(--red);}
+.sc.ylw::before{background:var(--ylw);}
+.sl{font-size:12px;font-weight:700;letter-spacing:1px;color:var(--txt3);text-transform:uppercase;margin-bottom:12px;}
+.sv{font-size:42px;font-weight:700;line-height:1;color:var(--txt);}
+.ss{font-size:13px;color:var(--txt2);margin-top:8px;}
+/* TABLE */
+.tw{background:var(--card);border:1px solid var(--border);border-radius:6px;box-shadow:0 4px 6px rgba(0,0,0,0.02);overflow:hidden;}
+.th2{display:flex;align-items:center;justify-content:space-between;padding:18px 24px;border-bottom:1px solid var(--border);background:var(--card2);}
+.tt2{font-size:16px;font-weight:700;letter-spacing:1px;color:var(--txt);}
+.tact{display:flex;gap:8px;}
+/* BUTTONS */
+.btn{background:var(--card);border:1px solid var(--border2);border-radius:4px;color:var(--txt);font-family:var(--f);font-size:13px;font-weight:600;letter-spacing:1px;text-transform:uppercase;padding:8px 14px;cursor:pointer;transition:.15s;}
+.btn:hover{background:var(--bg2);}
+.btn.org{border-color:var(--txt);color:var(--txt);}
+.btn.grn{background:var(--grn);color:#fff;border:none;}
+.btn.grn:hover{background:#047857;}
+.btn.red{border-color:var(--red);color:var(--red);}
+.btn.red:hover{background:var(--red-dim);}
+.btn.blu{background:var(--blu-dim);color:var(--blu);border-color:transparent;}
+.btn.blu:hover{background:#D1E4FF;}
+/* TABLE STYLES */
+table{width:100%;border-collapse:collapse;}
+thead tr{background:var(--card2);}
+th{font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--txt2);padding:14px 18px;text-align:left;white-space:nowrap;border-bottom:2px solid var(--border);}
+td{padding:14px 18px;border-bottom:1px solid var(--border);font-size:15px;color:var(--txt);white-space:nowrap;}
+tr:hover td{background:var(--bg);}
+/* SEARCH BARS */
+.fb{display:flex;gap:12px;align-items:center;padding:18px 24px;border-bottom:1px solid var(--border);flex-wrap:wrap;background:var(--card);}
+.si,.fs{background:var(--card);border:2px solid var(--blu);color:var(--txt);font-family:var(--f);font-size:15px;font-weight:500;padding:12px 16px;border-radius:6px;outline:none;transition:.2s;}
+.si{flex:1;min-width:250px;}
+.si::placeholder{color:var(--txt3);font-style:normal;}
+.si:focus,.fs:focus{box-shadow:0 0 0 4px var(--blu-dim);}
+.fs{cursor:pointer;min-width:180px;}
+.rc{font-size:13px;font-weight:600;color:var(--txt2);margin-left:auto;}
+/* BADGES */
+.badge{display:inline-block;font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:4px 10px;border-radius:4px;}
+.b-org{background:var(--org-dim);color:var(--org);}
+.b-blu{background:var(--blu-dim);color:var(--blu);}
+.b-grn{background:var(--grn-dim);color:var(--grn);}
+.b-red{background:var(--red-dim);color:var(--red);}
+.b-ylw{background:var(--ylw-dim);color:var(--ylw);}
+/* PAGES */
+.page{display:none;}
+.page.active{display:block;}
+/* CHART */
+.dg{display:grid;grid-template-columns:2fr 1fr;gap:24px;}
+@media(max-width:1000px){.dg{grid-template-columns:1fr;}}
+.bc-wrap{padding:24px;}
+.bc-row{display:flex;align-items:center;gap:16px;margin-bottom:14px;}
+.bc-lbl{font-size:13px;font-weight:600;color:var(--txt2);width:100px;text-align:right;flex-shrink:0;}
+.bc-track{flex:1;height:8px;background:var(--bg2);border-radius:4px;overflow:hidden;}
+.bc-fill{height:100%;border-radius:4px;transition:width 1.2s cubic-bezier(.4,0,.2,1);}
+.bc-val{font-size:14px;font-weight:700;color:var(--txt);width:30px;}
+/* ALERTS */
+.al-list{display:flex;flex-direction:column;gap:12px;padding:20px;}
+.al-item{display:flex;align-items:flex-start;gap:14px;padding:14px 16px;border-left:4px solid var(--red);border-radius:4px;background:var(--red-dim);}
+.al-item.warn{border-left-color:var(--ylw);background:var(--ylw-dim);}
+.al-item.info{border-left-color:var(--blu);background:var(--blu-dim);}
+.al-ico{font-size:16px;margin-top:2px;}
+.al-txt{font-size:14px;color:var(--txt2);line-height:1.4;}
+.al-txt strong{color:var(--txt);font-weight:700;}
+.al-time{font-size:11px;font-weight:600;color:var(--txt3);letter-spacing:1px;margin-top:6px;}
+.sb{height:24px;}
+/* TABS */
+.tab-bar{display:flex;border-bottom:2px solid var(--border);margin-bottom:24px;}
+.tab-btn{font-family:var(--f);font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--txt3);padding:14px 24px;border-bottom:3px solid transparent;cursor:pointer;transition:.15s;background:none;border-top:none;border-left:none;border-right:none;}
+.tab-btn:hover{color:var(--txt);}
+.tab-btn.active{color:var(--blu);border-bottom-color:var(--blu);}
+.tab-content{display:none;}
+.tab-content.active{display:block;}
+/* REPORTS */
+.rg{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px;}
+.rc2{background:var(--card);border:1px solid var(--border);border-radius:6px;padding:22px;cursor:default;transition:.2s;display:flex;flex-direction:column;justify-content:space-between;min-height:170px;}
+.rc2:hover{border-color:var(--blu);box-shadow:0 8px 15px rgba(0,0,0,0.05);}
+.ri{font-size:32px;margin-bottom:14px;}
+.rn{font-size:18px;font-weight:700;color:var(--txt);margin-bottom:8px;}
+.rd{font-size:14px;color:var(--txt2);line-height:1.5;}
+/* MODAL */
+.mo{position:fixed;inset:0;background:rgba(17,24,39,0.6);z-index:200;display:none;align-items:center;justify-content:center;backdrop-filter:blur(4px);}
+.mo.open{display:flex;}
+.modal{background:var(--card);border-radius:8px;box-shadow:0 25px 50px -12px rgba(0,0,0,0.25);width:min(700px,95vw);max-height:85vh;overflow:auto;}
+.mh{display:flex;align-items:center;justify-content:space-between;padding:24px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--card);z-index:10;}
+.mt{font-size:18px;font-weight:700;color:var(--txt);}
+.mc{background:none;border:none;color:var(--txt3);font-size:24px;font-weight:700;cursor:pointer;transition:.2s;}
+.mc:hover{color:var(--red);}
+.mb{padding:24px;}
+.dg2{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+.dk{font-size:12px;font-weight:600;letter-spacing:1px;color:var(--txt3);text-transform:uppercase;margin-bottom:6px;}
+.dv{font-size:16px;color:var(--txt);font-weight:700;}
+.dv.blu{color:var(--blu);}
+.modal-div{height:1px;background:var(--border);margin:24px 0;}
+/* FORM */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:24px;}
+.form-lbl{font-size:13px;font-weight:600;letter-spacing:1px;color:var(--txt2);text-transform:uppercase;margin-bottom:8px;display:block;}
+.form-inp,.form-sel{width:100%;background:var(--card);border:1px solid var(--border2);color:var(--txt);font-family:var(--f);font-size:15px;font-weight:500;padding:12px 16px;border-radius:4px;outline:none;transition:.2s;}
+.form-inp:focus,.form-sel:focus{border-color:var(--blu);box-shadow:0 0 0 3px var(--blu-dim);}
+.form-inp:read-only{background:var(--bg2);color:var(--txt3);cursor:not-allowed;}
+.form-actions{display:flex;justify-content:flex-end;gap:12px;margin-top:24px;border-top:1px solid var(--border);padding-top:24px;}
+/* REG */
+.reg{font-size:15px;font-weight:700;color:var(--blu);}
+.condemned td{color:var(--txt3);}
+/* DATA MGMT PAGE */
+.dm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px;margin-bottom:32px;}
+.dm-card{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:28px;}
+.dm-icon{font-size:36px;margin-bottom:14px;}
+.dm-title{font-size:18px;font-weight:700;color:var(--txt);margin-bottom:8px;}
+.dm-desc{font-size:14px;color:var(--txt2);line-height:1.6;margin-bottom:20px;}
+.dm-actions{display:flex;gap:10px;flex-wrap:wrap;}
+.dm-info{background:var(--blu-dim);border:1px solid var(--blu);border-radius:6px;padding:16px 20px;margin-top:16px;font-size:13px;color:var(--blu);font-weight:600;line-height:1.6;}
+.dm-warn{background:var(--ylw-dim);border:1px solid var(--ylw);border-radius:6px;padding:16px 20px;margin-top:16px;font-size:13px;color:#92400E;line-height:1.6;}
+.changelog{background:var(--card2);border:1px solid var(--border);border-radius:6px;padding:20px;max-height:300px;overflow:auto;font-size:13px;font-family:monospace;line-height:1.8;color:var(--txt2);}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="badge-org">MTO</div>
+    <h1 class="login-h1">MTO(W)</h1>
+    <p class="login-h2">Motor Transport Officer — Wireless</p>
+    <div class="login-div"></div>
+    <label class="login-lbl">User ID</label>
+    <input class="login-inp" id="uid" type="text" placeholder="Enter User ID" autocomplete="off">
+    <label class="login-lbl">Password</label>
+    <input class="login-inp" id="pwd" type="password" placeholder="••••••••">
+    <button class="login-btn" onclick="doLogin()"><span>Authenticate Access</span></button>
+    <div class="login-err" id="login-err"></div>
+    <div class="login-hint">DEFAULT: KSPW / KSPW@123</div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <div class="topbar">
+    <div style="display:flex;align-items:center;">
+      <div class="tb-logo">MTO(W)</div>
+      <div class="tb-sub">Karnataka Police Wireless</div>
+    </div>
+    <div class="tb-r">
+      <button class="btn grn" onclick="openAddModal()">+ Add Vehicle</button>
+      <span class="save-ind saved" id="save-indicator">● SAVED</span>
+      <div style="display:flex;align-items:center;gap:8px;"><div class="live-dot"></div><div class="live-lbl">LIVE</div></div>
+      <div class="tb-time" id="topbar-time"></div>
+      <button class="logout-btn" onclick="doLogout()">Logout</button>
+    </div>
+  </div>
+
+  <div class="body-wrap">
+    <div class="sidebar">
+      <div class="nav-sec">Overview</div>
+      <div class="nav-item active" onclick="showPage('dashboard',this)">📊 Dashboard</div>
+      <div class="nav-sec">Fleet Registry</div>
+      <div class="nav-item" onclick="showPage('four-wheelers',this)">🚗 4-Wheelers</div>
+      <div class="nav-item" onclick="showPage('two-wheelers',this)">🏍️ 2-Wheelers</div>
+      <div class="nav-item" onclick="showPage('condemned',this)">⚠️ Condemned</div>
+      <div class="nav-sec">Tracking</div>
+      <div class="nav-item" onclick="showPage('service',this)">🔧 Service Log</div>
+      <div class="nav-item" onclick="showPage('monthly',this)">📅 Monthly Log</div>
+      <div class="nav-item" onclick="showPage('compliance',this)">🛡️ Compliance</div>
+      <div class="nav-sec">Reports & System</div>
+      <div class="nav-item" onclick="showPage('reports',this)">📄 Reports & Data</div>
+    </div>
+
+    <div class="main">
+
+      <!-- DASHBOARD -->
+      <div class="page active" id="page-dashboard">
+        <div class="ph">
+          <div class="pt"><span class="o">Fleet</span> Dashboard</div>
+          <div class="ps">Real-time Command Overview</div>
+        </div>
+        <div class="sg">
+          <div class="sc org"><div class="sl">Total Fleet</div><div class="sv" id="stat-total">—</div><div class="ss">Active + Condemned</div></div>
+          <div class="sc blu"><div class="sl">4-Wheelers</div><div class="sv" id="stat-4w">—</div><div class="ss">Cars, SUVs, Buses</div></div>
+          <div class="sc grn"><div class="sl">2-Wheelers</div><div class="sv" id="stat-2w">—</div><div class="ss">Motorcycles & Scooters</div></div>
+          <div class="sc red"><div class="sl">Condemned</div><div class="sv" id="stat-cond">—</div><div class="ss">Awaiting disposal</div></div>
+          <div class="sc ylw"><div class="sl">Service Overdue</div><div class="sv" id="stat-overdue">—</div><div class="ss">Require attention</div></div>
+        </div>
+        <div class="dg">
+          <div class="tw">
+            <div class="th2"><div class="tt2">Fleet Composition</div></div>
+            <div class="bc-wrap" id="fleet-chart"></div>
+          </div>
+          <div class="tw">
+            <div class="th2"><div class="tt2">System Alerts</div></div>
+            <div class="al-list" id="alert-list"></div>
+          </div>
+        </div>
+        <div class="sb"></div>
+        <div class="tw">
+          <div class="th2">
+            <div class="tt2">Recent Fleet Overview</div>
+            <div class="tact"><button class="btn org" onclick="showPage('four-wheelers',null)">View All Registry</button></div>
+          </div>
+          <div style="overflow:auto;">
+            <table><thead><tr><th>#</th><th>Reg No</th><th>Make / Model</th><th>Year</th><th>Type</th><th>Allotted To</th><th>Status</th></tr></thead>
+            <tbody id="dash-table"></tbody></table>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4-WHEELERS -->
+      <div class="page" id="page-four-wheelers">
+        <div class="ph">
+          <div class="pt"><span class="o">4-Wheeler</span> Registry</div>
+          <div class="ps">Cars, SUVs, Buses — Updated from Latest Fleet List</div>
+        </div>
+        <div class="tw">
+          <div class="fb">
+            <input class="si" id="search-4w" placeholder="Search Reg No, Model, or Officer..." oninput="filterTable('4w')">
+            <select class="fs" id="filter-4w-type" onchange="filterTable('4w')">
+              <option value="">Filter by Make (All)</option>
+              <option>Mahindra</option><option>Toyota</option><option>Innova</option>
+              <option>Kia</option><option>Maruti</option><option>Ertiga</option>
+              <option>Tempo</option><option>Renault</option><option>Tata</option>
+            </select>
+            <span class="rc" id="count-4w"></span>
+          </div>
+          <div style="overflow:auto;">
+            <table><thead><tr><th>SL</th><th>Reg No</th><th>Model</th><th>Make Year</th><th>Allotted Year</th><th>Allotted To</th><th>Rank</th><th>Action</th></tr></thead>
+            <tbody id="table-4w"></tbody></table>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2-WHEELERS -->
+      <div class="page" id="page-two-wheelers">
+        <div class="ph">
+          <div class="pt"><span class="o">2-Wheeler</span> Registry</div>
+          <div class="ps">Motorcycles & Scooters — Updated from Latest Fleet List</div>
+        </div>
+        <div class="tw">
+          <div class="fb">
+            <input class="si" id="search-2w" placeholder="Search Reg No, Model, or Officer..." oninput="filterTable('2w')">
+            <select class="fs" id="filter-2w-make" onchange="filterTable('2w')">
+              <option value="">Filter by Make (All)</option>
+              <option>Bajaj</option><option>Hero</option><option>TVS</option><option>Pleasure</option>
+            </select>
+            <span class="rc" id="count-2w"></span>
+          </div>
+          <div style="overflow:auto;">
+            <table><thead><tr><th>SL</th><th>Reg No</th><th>Model</th><th>Make Year</th><th>Allotted Year</th><th>Allotted To</th><th>Rank</th><th>Action</th></tr></thead>
+            <tbody id="table-2w"></tbody></table>
+          </div>
+        </div>
+      </div>
+
+      <!-- CONDEMNED -->
+      <div class="page" id="page-condemned">
+        <div class="ph">
+          <div class="pt"><span class="o">Condemned</span> Vehicles</div>
+          <div class="ps">Awaiting Official Disposal</div>
+        </div>
+        <div class="tw">
+          <div class="fb">
+            <input class="si" id="search-condemned" placeholder="Search Reg No or Model..." oninput="renderCondemned()">
+            <span class="rc" id="count-condemned"></span>
+          </div>
+          <div style="overflow:auto;">
+            <table><thead><tr><th>SL</th><th>Reg No</th><th>Model</th><th>Make Year</th><th>Condemned Year</th><th>Status</th></tr></thead>
+            <tbody id="table-condemned"></tbody></table>
+          </div>
+        </div>
+      </div>
+
+      <!-- SERVICE -->
+      <div class="page" id="page-service">
+        <div class="ph">
+          <div class="pt"><span class="o">Service</span> Log</div>
+          <div class="ps">Maintenance & Service Tracking</div>
+        </div>
+        <div class="tw" style="margin-bottom:24px;">
+          <div class="fb" style="background:var(--card2);">
+            <input class="si" id="search-service" placeholder="Search Registration Number or Model across all tabs..." oninput="renderServiceAll()">
+          </div>
+        </div>
+        <div class="tab-bar">
+          <button class="tab-btn active" onclick="switchTab('service','all',this)">All Vehicles</button>
+          <button class="tab-btn" onclick="switchTab('service','overdue',this)">Service Overdue</button>
+          <button class="tab-btn" onclick="switchTab('service','battery',this)">Battery Log</button>
+          <button class="tab-btn" onclick="switchTab('service','tyre',this)">Tyre Log</button>
+        </div>
+        <div class="tab-content active" id="svc-all"><div class="tw"><div style="overflow:auto;">
+          <table><thead><tr><th>SL</th><th>Reg No</th><th>Model</th><th>Type</th><th>Last Service</th><th>Total Meter Read</th><th>Next Service</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody id="svc-all-body"></tbody></table></div></div></div>
+        <div class="tab-content" id="svc-overdue"><div class="tw"><div style="overflow:auto;">
+          <table><thead><tr><th>SL</th><th>Reg No</th><th>Model</th><th>Last Service</th><th>Next Service</th><th>Days Overdue</th></tr></thead>
+          <tbody id="svc-overdue-body"></tbody></table></div></div></div>
+        <div class="tab-content" id="svc-battery"><div class="tw"><div style="overflow:auto;">
+          <table><thead><tr><th>SL</th><th>Reg No</th><th>Model</th><th>Battery Changed</th><th>Status</th></tr></thead>
+          <tbody id="svc-battery-body"></tbody></table></div></div></div>
+        <div class="tab-content" id="svc-tyre"><div class="tw"><div style="overflow:auto;">
+          <table><thead><tr><th>SL</th><th>Reg No</th><th>Model</th><th>Tyre Change Date</th><th>Status</th></tr></thead>
+          <tbody id="svc-tyre-body"></tbody></table></div></div></div>
+      </div>
+
+      <!-- MONTHLY -->
+      <div class="page" id="page-monthly">
+        <div class="ph">
+          <div class="pt"><span class="o">Monthly</span> Log</div>
+          <div class="ps">Fuel, Kilometers, & Repair Costs</div>
+        </div>
+        <div class="tw">
+          <div class="fb">
+            <input class="si" id="search-monthly" placeholder="Search Reg No, Model, or Officer..." oninput="renderMonthlyLog()">
+            <select class="fs" id="filter-month-vehicle" onchange="renderMonthlyLog()"></select>
+            <span class="rc" id="count-monthly"></span>
+          </div>
+          <div style="overflow:auto;">
+            <table><thead><tr><th>SL</th><th>Reg No</th><th>Model</th><th>Allotted To</th><th>Fuel Fixation (L)</th><th>Fuel Consumed (L)</th><th>KM (Month)</th><th>Last Svc</th><th>Next Svc</th><th>Major (₹)</th><th>Minor (₹)</th><th>Action</th></tr></thead>
+            <tbody id="monthly-body"></tbody></table>
+          </div>
+        </div>
+      </div>
+
+      <!-- COMPLIANCE -->
+      <div class="page" id="page-compliance">
+        <div class="ph">
+          <div class="pt"><span class="o">Compliance</span> Tracker</div>
+          <div class="ps">Insurance & Mandatory Replacements</div>
+        </div>
+        <div class="tw">
+          <div class="fb">
+            <input class="si" id="search-compliance" placeholder="Search Registration Number or Model..." oninput="renderCompliance()">
+            <span class="rc" id="count-compliance"></span>
+          </div>
+          <div style="overflow:auto;">
+            <table><thead><tr><th>SL</th><th>Reg No</th><th>Model</th><th>Insurance Exp</th><th>Battery Chg</th><th>Tyre Chg</th><th>Total Repair Amount</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody id="compliance-body"></tbody></table>
+          </div>
+        </div>
+      </div>
+
+      <!-- REPORTS & DATA MANAGEMENT -->
+      <div class="page" id="page-reports">
+        <div class="ph">
+          <div class="pt"><span class="o">Reports</span> & Data</div>
+          <div class="ps">Generate, Export & Manage Fleet Data</div>
+        </div>
+
+        <!-- EXPORT ALL BANNER -->
+        <div style="background:linear-gradient(135deg,#0052CC 0%,#003A99 100%);border-radius:8px;padding:24px 28px;margin-bottom:28px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;">
+          <div>
+            <div style="font-size:18px;font-weight:700;color:#fff;margin-bottom:6px;">📦 Export Complete Fleet Data</div>
+            <div style="font-size:13px;color:rgba(255,255,255,0.8);letter-spacing:0.5px;">Download everything — all fleet registries, service logs, monthly logs & compliance data in a single Excel workbook (.xlsx)</div>
+          </div>
+          <button class="btn" style="background:#fff;color:#0052CC;border:none;font-size:14px;font-weight:700;padding:14px 28px;border-radius:6px;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,0.2);" onclick="exportAllExcel()">⬇ Download Full Excel Report</button>
+        </div>
+
+        <div style="font-size:13px;font-weight:700;letter-spacing:2px;color:var(--txt3);text-transform:uppercase;margin-bottom:16px;">— Preview a Specific Report —</div>
+
+        <div class="rg">
+          <div class="rc2">
+            <div><div class="ri">📊</div><div class="rn">Fleet Summary</div><div class="rd">Count by type, assignment status, make-wise breakdown.</div></div>
+            <div class="tact" style="margin-top:14px;">
+              <button class="btn org" style="flex:1;" onclick="generateReport('fleet-summary')">📋 Generate</button>
+              <button class="btn grn" style="flex:1;" onclick="generateReport('fleet-summary');setTimeout(exportSingleExcel,300)">⬇ Download</button>
+            </div>
+          </div>
+          <div class="rc2">
+            <div><div class="ri">🔧</div><div class="rn">Service Due</div><div class="rd">Vehicles with overdue or upcoming annual service dates.</div></div>
+            <div class="tact" style="margin-top:14px;">
+              <button class="btn org" style="flex:1;" onclick="generateReport('service-due')">📋 Generate</button>
+              <button class="btn grn" style="flex:1;" onclick="generateReport('service-due');setTimeout(exportSingleExcel,300)">⬇ Download</button>
+            </div>
+          </div>
+          <div class="rc2">
+            <div><div class="ri">🔋</div><div class="rn">Battery & Tyre</div><div class="rd">Replacement history and upcoming due dates.</div></div>
+            <div class="tact" style="margin-top:14px;">
+              <button class="btn org" style="flex:1;" onclick="generateReport('battery-tyre')">📋 Generate</button>
+              <button class="btn grn" style="flex:1;" onclick="generateReport('battery-tyre');setTimeout(exportSingleExcel,300)">⬇ Download</button>
+            </div>
+          </div>
+          <div class="rc2">
+            <div><div class="ri">⚠️</div><div class="rn">Condemnation</div><div class="rd">All condemned vehicles with registration and model details.</div></div>
+            <div class="tact" style="margin-top:14px;">
+              <button class="btn org" style="flex:1;" onclick="generateReport('condemned-report')">📋 Generate</button>
+              <button class="btn grn" style="flex:1;" onclick="generateReport('condemned-report');setTimeout(exportSingleExcel,300)">⬇ Download</button>
+            </div>
+          </div>
+          <div class="rc2">
+            <div><div class="ri">👮</div><div class="rn">Officer Allocation</div><div class="rd">Vehicle-wise officer assignment and allotment list.</div></div>
+            <div class="tact" style="margin-top:14px;">
+              <button class="btn org" style="flex:1;" onclick="generateReport('officer-allocation')">📋 Generate</button>
+              <button class="btn grn" style="flex:1;" onclick="generateReport('officer-allocation');setTimeout(exportSingleExcel,300)">⬇ Download</button>
+            </div>
+          </div>
+          <div class="rc2">
+            <div><div class="ri">🛡️</div><div class="rn">Insurance Expiry</div><div class="rd">Vehicles with expired or upcoming insurance renewals.</div></div>
+            <div class="tact" style="margin-top:14px;">
+              <button class="btn org" style="flex:1;" onclick="generateReport('insurance')">📋 Generate</button>
+              <button class="btn grn" style="flex:1;" onclick="generateReport('insurance');setTimeout(exportSingleExcel,300)">⬇ Download</button>
+            </div>
+          </div>
+          <div class="rc2">
+            <div><div class="ri">📅</div><div class="rn">Monthly Log</div><div class="rd">Fuel fixation, KM reading, repair date & cost log for all vehicles.</div></div>
+            <div class="tact" style="margin-top:14px;">
+              <button class="btn org" style="flex:1;" onclick="generateReport('monthly-log')">📋 Generate</button>
+              <button class="btn grn" style="flex:1;" onclick="generateReport('monthly-log');setTimeout(exportSingleExcel,300)">⬇ Download</button>
+            </div>
+          </div>
+        </div>
+        <div class="sb"></div>
+        <div class="tw" id="report-output" style="display:none;">
+          <div class="th2">
+            <div class="tt2" id="report-out-title">Report</div>
+            <div class="tact">
+              <button class="btn" onclick="window.print()">🖨 Print</button>
+              <button class="btn blu" onclick="exportSingleExcel()">⬇ Export Excel</button>
+              <button class="btn" onclick="exportCSV()">⬇ Export CSV</button>
+              <button class="btn red" onclick="document.getElementById('report-output').style.display='none'">✕ Close</button>
+            </div>
+          </div>
+          <div style="overflow:auto;"><table><thead id="report-thead"></thead><tbody id="report-tbody"></tbody></table></div>
+        </div>
+
+        <!-- DATA MANAGEMENT DIVIDER -->
+        <div style="display:flex;align-items:center;gap:16px;margin:40px 0 24px;">
+          <div style="flex:1;height:2px;background:var(--border);"></div>
+          <div style="font-size:13px;font-weight:800;letter-spacing:2px;color:var(--blu);text-transform:uppercase;background:var(--blu-dim);border:1px solid rgba(0,82,204,0.2);padding:8px 20px;border-radius:5px;">💾 Data Management</div>
+          <div style="flex:1;height:2px;background:var(--border);"></div>
+        </div>
+
+        <div class="dm-grid">
+          <!-- Storage Status -->
+          <div class="dm-card">
+            <div class="dm-icon">💾</div>
+            <div class="dm-title">Storage Status</div>
+            <div class="dm-desc">All changes you make — adding vehicles, editing records, updating service data — are automatically saved to your browser's local storage. Data persists across sessions on this device.</div>
+            <div class="dm-info" id="storage-status">Loading storage info...</div>
+            <div class="dm-actions" style="margin-top:16px;">
+              <button class="btn grn" onclick="forceSave()">↑ Force Save Now</button>
+              <button class="btn blu" onclick="refreshStorageStatus()">↻ Refresh Status</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="sb"></div>
+
+        <!-- Activity Log -->
+        <div class="tw">
+          <div class="th2">
+            <div class="tt2">Activity Log</div>
+            <div class="tact"><button class="btn red" onclick="clearLog()">Clear Log</button></div>
+          </div>
+          <div style="padding:20px;">
+            <div class="changelog" id="activity-log">No activity recorded yet.</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="mo" id="modal-overlay" onclick="closeModal(event)">
+  <div class="modal">
+    <div class="mh">
+      <div class="mt" id="modal-title">Details</div>
+      <button class="mc" onclick="closeModalDirect()">✕</button>
+    </div>
+    <div class="mb" id="modal-body"></div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+//  DEFAULT DATA (Updated from vehicles_update.xlsx)
+// ═══════════════════════════════════════════════════════
+
+const DEFAULT_FOUR_WHEELERS = [
+  {sl:1,model:"Innova Hycross",reg:"KA 01GB-9027",year:2023,allotted:"ADGP CL&M"},
+  {sl:2,model:"Innova Crysta",reg:"KA 03-G-1535",year:2018,allotted:"ADGP CL&M"},
+  {sl:3,model:"Renault Duster",reg:"KA 03-G-1574",year:2019,allotted:"ADGP CL&M"},
+  {sl:4,model:"Ertiga",reg:"KA 03-G-1405",year:2015,allotted:"ADGP CL&M"},
+  {sl:5,model:"Innova Crysta",reg:"KA 55-G-0505",year:2018,allotted:"DIGPW"},
+  {sl:6,model:"Kia Carens",reg:"KA 03 G 2349",year:2026,allotted:"DIGPW"},
+  {sl:7,model:"Innova Crysta",reg:"KA 01GB-0600",year:2016,allotted:"SPW"},
+  {sl:8,model:"Toyota Innova",reg:"KA 40-G-0337",year:2012,allotted:"SPW"},
+  {sl:9,model:"Innova Crysta",reg:"KA 20-G-7777",year:2018,allotted:"SP M.T.O"},
+  {sl:10,model:"Mahindra TUV-300",reg:"KA 03-G-1563",year:2019,allotted:"SP M.T.O"},
+  {sl:11,model:"Toyota Innova",reg:"KA 40-G-0338",year:2012,allotted:"SPW DG C/R"},
+  {sl:12,model:"Mahindra Bolero",reg:"KA 03-G-1593",year:2021,allotted:"DSP (W) Check Office"},
+  {sl:13,model:"Mahindra TUV-300",reg:"KA 03-G-1554",year:2019,allotted:"DSP (W) Head Quarter"},
+  {sl:14,model:"Mahindra Bolero",reg:"KA 03-G-1635",year:2022,allotted:"DSP (W) S/Z"},
+  {sl:15,model:"Mahindra Bolero",reg:"KA 03-G-1636",year:2022,allotted:"DSP (W) N/Z"},
+  {sl:16,model:"Mahindra TUV-300",reg:"KA 03-G-1560",year:2019,allotted:"DSP (W) C/Z"},
+  {sl:17,model:"Mahindra Bolero",reg:"KA 03-G-1808",year:2023,allotted:"DSP (W) Communication"},
+  {sl:18,model:"Mahindra Bolero",reg:"KA 03-G-1810",year:2023,allotted:"DSP (W) Training School"},
+  {sl:19,model:"Mahindra Bolero",reg:"KA 03-G-1809",year:2023,allotted:"DSP (W) Tech"},
+  {sl:20,model:"Mahindra Bolero",reg:"KA 03-G-1594",year:2021,allotted:"PI(W) CTS"},
+  {sl:21,model:"Mahindra Bolero",reg:"KA 03-G-1637",year:2021,allotted:"PI(W) CWS"},
+  {sl:22,model:"Mahindra Bolero",reg:"KA 03-G-1634",year:2022,allotted:"PI(W) Check Office"},
+  {sl:23,model:"Mahindra Bolero",reg:"KA 03-G-1318",year:2014,allotted:"PI(W) Monitoring"},
+  {sl:24,model:"Mahindra Bolero",reg:"KA 03-G-1379",year:2014,allotted:"PI(W) Training School"},
+  {sl:25,model:"Mahindra Bolero",reg:"KA 03-G-1532",year:2018,allotted:"PI(W)-1 DGP C/R"},
+  {sl:26,model:"Mahindra Bolero",reg:"KA 03-G-1531",year:2018,allotted:"PI(W)-2 DGP C/R"},
+  {sl:27,model:"Mahindra Bolero",reg:"KA 03-G-1534",year:2018,allotted:"Vidhana Soudha"},
+  {sl:28,model:"Mahindra TUV-300",reg:"KA 03-G-1564",year:2019,allotted:"Mt Section Spare"},
+  {sl:29,model:"Mahindra Bolero",reg:"KA 03-G-1533",year:2018,allotted:"Mt Section Spare"},
+  {sl:30,model:"Mahindra Bolero",reg:"KA 03-G-1811",year:2023,allotted:"Mt Section Spare"},
+  {sl:31,model:"Mahindra Bolero",reg:"KA 01-G-6429",year:2018,allotted:"Mt Section Spare"},
+  {sl:32,model:"Maruti Alto",reg:"KA 01 MH 9628",year:2012,allotted:"Vidhana Soudha"},
+  {sl:33,model:"Tempo Traveller",reg:"KA 40-G-0342",year:2012,allotted:"P/A System Duty"},
+  {sl:34,model:"TaTa Winger",reg:"KA 03 G 1982",year:2025,allotted:"Mt Section"},
+];
+
+const DEFAULT_TWO_WHEELERS = [
+  {sl:1,model:"Bajaj Pulsar",reg:"KA-03-G-1567",year:2019,allotted:"D.Muthuraju",rank:"PSI(W)"},
+  {sl:2,model:"Bajaj Pulsar",reg:"KA-03-G-1558",year:2019,allotted:"Ramakrishna L",rank:"PSI(W)"},
+  {sl:3,model:"Bajaj Pulsar",reg:"KA-03-G-1570",year:2019,allotted:"Mahesh RS",rank:"ASI(W)"},
+  {sl:4,model:"Bajaj Pulsar",reg:"KA-03-G-1572",year:2019,allotted:"Velan R",rank:"PSI(W)"},
+  {sl:5,model:"Bajaj Pulsar",reg:"KA-03-G-1561",year:2019,allotted:"Omkar",rank:"ASI(W)"},
+  {sl:6,model:"Bajaj Pulsar",reg:"KA-03-G-1568",year:2019,allotted:"Vinay Kumar Hagalambi",rank:"HC(W)"},
+  {sl:7,model:"Bajaj Pulsar",reg:"KA 03-G-1571",year:2019,allotted:"Hanumantharaju",rank:"HCW"},
+  {sl:8,model:"Bajaj Pulsar",reg:"KA-04-G-1557",year:2019,allotted:"H.C.Harish Gowda",rank:"AHC-477"},
+  {sl:9,model:"Bajaj Pulsar",reg:"KA-03-G-1565",year:2019,allotted:"Prasanna",rank:"HC(W)"},
+  {sl:10,model:"Bajaj Pulsar",reg:"KA 03-G-1114",year:2010,allotted:"Mt Section",rank:"—"},
+  {sl:11,model:"Bajaj Pulsar",reg:"KA-03-G-1569",year:2019,allotted:"Ravindra",rank:"APC"},
+  {sl:12,model:"Bajaj Pulsar",reg:"KA-03-G-1566",year:2019,allotted:"Arun Kumar",rank:"ASI(W)"},
+  {sl:13,model:"Hero Duet",reg:"KA-02-G-3594",year:2019,allotted:"Shruthi",rank:"PSI(W) DGP C/R"},
+  {sl:14,model:"Hero Duet",reg:"KA-02-G-3242",year:2019,allotted:"Vinutha",rank:"PSI(W) DGP C/R"},
+  {sl:15,model:"Hero Duet",reg:"KA-02-G-3593",year:2019,allotted:"Swamy",rank:"HG"},
+  {sl:16,model:"Pleasure Scooter",reg:"KA-03-G-1109",year:2010,allotted:"Mt Section",rank:"—"},
+  {sl:17,model:"Pleasure Scooter",reg:"KA-03-G-1108",year:2010,allotted:"Mt Section",rank:"—"},
+  {sl:18,model:"TVS Scooty Pep+",reg:"KA-03-G-1297",year:2013,allotted:"Ramesh A Dalayath",rank:"—"},
+  {sl:19,model:"TVS Scooty Pep+",reg:"KA-03-G-1298",year:2013,allotted:"Sharanappa",rank:"ASI(W)"},
+  {sl:20,model:"TVS Apache RTR",reg:"KA-03-G-1293",year:2012,allotted:"Jakkappa Mala Shetty",rank:"HC(W)"},
+  {sl:21,model:"TVS Apache RTR",reg:"KA-03-G-1292",year:2012,allotted:"Raghu Kumar A B",rank:"AHC"},
+  {sl:22,model:"TVS Apache RTR",reg:"KA 03-G-1294",year:2012,allotted:"Mt Section",rank:"—"},
+  {sl:23,model:"TVS Apache RTR",reg:"KA 03-G-1296",year:2012,allotted:"Vishwas M",rank:"HC(W)"},
+  {sl:24,model:"TVS Apache RTR",reg:"KA-04-G-1058",year:2012,allotted:"Mt Section",rank:"—"},
+  {sl:25,model:"TVS Apache RTR",reg:"KA-04-G-1056",year:2012,allotted:"Gajanana",rank:"AHC"},
+  {sl:26,model:"TVS Apache RTR",reg:"KA 03-G-1295",year:2012,allotted:"Shiavkumar R",rank:"ASI(W)"},
+  {sl:27,model:"TVS Apache RTR",reg:"KA 03-G-1225",year:2012,allotted:"Naveen B S",rank:"AHC"},
+  {sl:28,model:"TVS Apache RTR",reg:"KA 03-G-1536",year:2018,allotted:"Chidananda",rank:"ASI(W)"},
+  {sl:29,model:"TVS Apache RTR",reg:"KA 03-G-1537",year:2018,allotted:"Prasadkumar KS",rank:"ASI(W)"},
+  {sl:30,model:"TVS Apache RTR",reg:"KA-03-G-1940",year:2024,allotted:"M.Suresh",rank:"AHC"},
+  {sl:31,model:"TVS Apache RTR",reg:"KA-03-G-1941",year:2024,allotted:"V. Srinivasa",rank:"AHC"},
+  {sl:32,model:"TVS Apache RTR",reg:"KA-03-G-1942",year:2024,allotted:"Vijay Kumar N",rank:"PSI(W)"},
+  {sl:33,model:"TVS Apache RTR",reg:"KA-03-G-1943",year:2024,allotted:"Santhosh M S",rank:"PSI(W) DGP C/R"},
+  {sl:34,model:"TVS Apache RTR",reg:"KA-03-G-1944",year:2024,allotted:"Nagaraj Bhoomannanavar",rank:"PSI(W)"},
+  {sl:35,model:"TVS Apache RTR",reg:"KA-03-G-1945",year:2024,allotted:"Rama Naik",rank:"PSI(W)"},
+  {sl:36,model:"TVS Apache RTR",reg:"KA-03-G-1946",year:2024,allotted:"Shivashankarappa DGP C/R",rank:"RHC-146"},
+  {sl:37,model:"TVS Apache RTR",reg:"KA-03-G-1947",year:2024,allotted:"Jagadeesh",rank:"PSI(W)"},
+  {sl:38,model:"TVS Apache RTR",reg:"KA-03-G-1948",year:2024,allotted:"Aravind",rank:"CHC"},
+  {sl:39,model:"TVS Apache RTR",reg:"KA-03-G-1949",year:2024,allotted:"Sheethal Shirahatti",rank:"PSI(W) MT Sec"},
+  {sl:40,model:"Hero Glamour",reg:"KA-03-G-1592",year:2020,allotted:"Abdul Basith",rank:"HC(W)"},
+  {sl:41,model:"Hero Glamour",reg:"KA-03-G-1614",year:2022,allotted:"ADGP CL&M OFF",rank:"AHC"},
+  {sl:42,model:"Hero Glamour",reg:"KA-03-G-1620",year:2022,allotted:"Harish N DGP C/R",rank:"ASI(W)"},
+  {sl:43,model:"Hero Glamour",reg:"KA-03-G-1621",year:2022,allotted:"NT Basavaraj",rank:"PSI(W)"},
+  {sl:44,model:"Hero Glamour",reg:"KA-03-G-1623",year:2022,allotted:"Gopalkrishna",rank:"PSI(W)"},
+  {sl:45,model:"Hero Glamour",reg:"KA-03-G-1627",year:2022,allotted:"Mohamad Javeed",rank:"ASI(W)"},
+  {sl:46,model:"Hero Glamour",reg:"KA-03-G-1629",year:2022,allotted:"Kammar Rajakumar",rank:"HC(W)"},
+  {sl:47,model:"Hero Glamour",reg:"KA-03-G-1633",year:2022,allotted:"Paramesh C K",rank:"ASI(W)"},
+  {sl:48,model:"Hero Glamour",reg:"KA-03-G-1646",year:2022,allotted:"Suresh Babu K T",rank:"HC(W)"},
+  {sl:49,model:"Hero Glamour",reg:"KA-03-G-1648",year:2022,allotted:"Venkatesh C Y",rank:"HC(W)"},
+  {sl:50,model:"Hero Glamour",reg:"KA-03-G-1650",year:2022,allotted:"Sadashivaih",rank:"AHC"},
+];
+
+const DEFAULT_CONDEMNED = [
+  {sl:1,model:"TVS Apache",reg:"KA-03-G-931",year:2007,condemnedYear:null},
+  {sl:2,model:"TVS Apache",reg:"KA-03-G-932",year:2007,condemnedYear:null},
+  {sl:3,model:"TVS Apache",reg:"KA 03-G-933",year:2007,condemnedYear:null},
+  {sl:4,model:"TVS Apache",reg:"KA 03-G-934",year:2007,condemnedYear:null},
+  {sl:5,model:"TVS Apache",reg:"KA 03-G-935",year:2007,condemnedYear:null},
+  {sl:6,model:"TVS Apache",reg:"KA-03-G-936",year:2007,condemnedYear:null},
+  {sl:7,model:"TVS Fiero",reg:"KA-03-G-534",year:2005,condemnedYear:null},
+  {sl:8,model:"TVS Fiero",reg:"KA-03-G-535",year:2005,condemnedYear:null},
+  {sl:9,model:"Hero Honda Passion",reg:"KA-03-G-796",year:2006,condemnedYear:null},
+  {sl:10,model:"Hero Honda Passion",reg:"KA-03-G-800",year:2006,condemnedYear:null},
+  {sl:11,model:"Tempo Traveller",reg:"KA 03-G-7010",year:1999,condemnedYear:null},
+  {sl:12,model:"Toyota Qualis",reg:"KA 03-G-125",year:2001,condemnedYear:null},
+  {sl:13,model:"TATA Carrier",reg:"KA 03-G-7039",year:2002,condemnedYear:null},
+  {sl:14,model:"Hero Honda Splendor",reg:"KA 03-G-345",year:2002,condemnedYear:null},
+  {sl:15,model:"Hero Honda Splendor",reg:"KA-03-G-442",year:2004,condemnedYear:null},
+  {sl:16,model:"Bullet",reg:"KA-03-G-128",year:2001,condemnedYear:null},
+  {sl:17,model:"TVS Fiero",reg:"KA 03-G-284",year:2002,condemnedYear:null},
+  {sl:18,model:"TVS Fiero",reg:"KA 01 G 4062",year:2001,condemnedYear:null},
+];
+
+const DEFAULT_SERVICE_DATA = [
+  {sl:1,reg:"KA 03-G-1535",model:"Innova Crysta",type:"4W",kmReading:401740,repairDate:null,lastSvc:"2022-09-29",nextSvc:"2023-03-26",insExp:"2022-08-19",batteryDate:"2023-03-26",tyreDate:"2023-03-26",majorRep:401740,minorRep:0},
+  {sl:2,reg:"KA 03-G-1574",model:"Renault Duster",type:"4W",kmReading:60785,repairDate:null,lastSvc:null,nextSvc:"2023-03-17",insExp:null,batteryDate:null,tyreDate:"2023-03-17",majorRep:0,minorRep:0},
+  {sl:3,reg:"KA 03-G-1554",model:"Mahindra TUV-300",type:"4W",kmReading:84414,repairDate:null,lastSvc:null,nextSvc:"2023-10-03",insExp:null,batteryDate:null,tyreDate:"2023-10-03",majorRep:0,minorRep:0},
+  {sl:4,reg:"KA 01GB-0600",model:"Innova Crysta",type:"4W",kmReading:467554,repairDate:null,lastSvc:"2021-03-04",nextSvc:"2023-12-09",insExp:"2021-03-04",batteryDate:"2023-12-09",tyreDate:"2023-12-09",majorRep:467554,minorRep:0},
+  {sl:5,reg:"KA 03-G-1405",model:"Ertiga",type:"4W",kmReading:347754,repairDate:null,lastSvc:"2023-01-25",nextSvc:"2023-07-26",insExp:"2023-01-25",batteryDate:"2023-07-26",tyreDate:"2023-07-26",majorRep:347754,minorRep:0},
+  {sl:6,reg:"KA 03-G-1563",model:"Mahindra TUV-300",type:"4W",kmReading:828199,repairDate:null,lastSvc:"2019-09-29",nextSvc:"2023-09-08",insExp:"2019-09-29",batteryDate:null,tyreDate:"2023-09-08",majorRep:246980,minorRep:828199},
+  {sl:7,reg:"KA 03-G-1593",model:"Mahindra Bolero",type:"4W",kmReading:58353,repairDate:null,lastSvc:null,nextSvc:"2023-10-03",insExp:null,batteryDate:null,tyreDate:"2023-10-03",majorRep:0,minorRep:0},
+  {sl:8,reg:"KA 40-G-0337",model:"Toyota Innova",type:"4W",kmReading:767115,repairDate:null,lastSvc:"2020-06-01",nextSvc:"2023-09-08",insExp:"2020-06-01",batteryDate:"2023-09-08",tyreDate:"2023-09-08",majorRep:375478,minorRep:391637},
+  {sl:9,reg:"KA 40-G-0338",model:"Toyota Innova",type:"4W",kmReading:447987,repairDate:null,lastSvc:"2022-11-05",nextSvc:"2023-09-08",insExp:"2022-11-05",batteryDate:"2023-09-08",tyreDate:"2023-09-08",majorRep:133930,minorRep:314057},
+  {sl:10,reg:"KA 20-G-7777",model:"Innova Crysta",type:"4W",kmReading:54532,repairDate:null,lastSvc:null,nextSvc:"2023-10-03",insExp:null,batteryDate:null,tyreDate:"2023-10-03",majorRep:40065,minorRep:0},
+  {sl:11,reg:"KA-03-G-1569",model:"Bajaj Pulsar",type:"2W",kmReading:57771,repairDate:null,lastSvc:"2023-06-01",nextSvc:"2023-10-03",insExp:null,batteryDate:null,tyreDate:"2023-10-03",majorRep:0,minorRep:0},
+  {sl:12,reg:"KA-03-G-1567",model:"Bajaj Pulsar",type:"2W",kmReading:23137,repairDate:null,lastSvc:null,nextSvc:null,insExp:null,batteryDate:null,tyreDate:"2023-05-15",majorRep:2997,minorRep:0},
+  {sl:13,reg:"KA-03-G-1568",model:"Bajaj Pulsar",type:"2W",kmReading:50614,repairDate:null,lastSvc:null,nextSvc:null,insExp:null,batteryDate:null,tyreDate:"2023-05-15",majorRep:26941,minorRep:0},
+  {sl:14,reg:"KA-03-G-1570",model:"Bajaj Pulsar",type:"2W",kmReading:117771,repairDate:null,lastSvc:null,nextSvc:null,insExp:null,batteryDate:null,tyreDate:"2023-05-15",majorRep:2137,minorRep:0},
+  {sl:15,reg:"KA-03-G-1572",model:"Bajaj Pulsar",type:"2W",kmReading:96307,repairDate:null,lastSvc:null,nextSvc:null,insExp:null,batteryDate:null,tyreDate:"2023-08-08",majorRep:8061,minorRep:0},
+  {sl:16,reg:"KA 03-G-1571",model:"Bajaj Pulsar",type:"2W",kmReading:123876,repairDate:null,lastSvc:null,nextSvc:null,insExp:null,batteryDate:null,tyreDate:"2023-08-08",majorRep:38671,minorRep:0},
+  {sl:17,reg:"KA-03-G-1566",model:"Bajaj Pulsar",type:"2W",kmReading:176778,repairDate:null,lastSvc:"2013-03-28",nextSvc:null,insExp:null,batteryDate:null,tyreDate:"2023-05-19",majorRep:159683,minorRep:0},
+  {sl:18,reg:"KA-04-G-1557",model:"Bajaj Pulsar",type:"2W",kmReading:28960,repairDate:null,lastSvc:null,nextSvc:null,insExp:null,batteryDate:null,tyreDate:"2023-05-19",majorRep:100851,minorRep:0},
+  {sl:19,reg:"KA-03-G-1561",model:"Bajaj Pulsar",type:"2W",kmReading:176752,repairDate:null,lastSvc:"2022-06-26",nextSvc:null,insExp:null,batteryDate:null,tyreDate:"2023-05-19",majorRep:224491,minorRep:116102},
+  {sl:20,reg:"KA-03-G-1565",model:"Bajaj Pulsar",type:"2W",kmReading:99908,repairDate:null,lastSvc:"2022-08-02",nextSvc:null,insExp:null,batteryDate:null,tyreDate:"2023-07-26",majorRep:113082,minorRep:0},
+];
+
+// ═══════════════════════════════════════════════════════
+//  LIVE DATA (loaded from localStorage or defaults)
+// ═══════════════════════════════════════════════════════
+const STORAGE_KEY = 'mto_fleet_data_v2';
+const LOG_KEY = 'mto_activity_log';
+
+let FOUR_WHEELERS, TWO_WHEELERS, CONDEMNED, SERVICE_DATA;
+
+function loadData() {
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    if (stored) {
+      const d = JSON.parse(stored);
+      FOUR_WHEELERS = d.fourWheelers || [...DEFAULT_FOUR_WHEELERS];
+      TWO_WHEELERS = d.twoWheelers || [...DEFAULT_TWO_WHEELERS];
+      CONDEMNED = d.condemned || [...DEFAULT_CONDEMNED];
+      SERVICE_DATA = d.serviceData || [...DEFAULT_SERVICE_DATA];
+    } else {
+      setDefaults();
+      saveData('Data initialized with default fleet list');
+    }
+  } catch(e) {
+    setDefaults();
+  }
+  autoPopulateServiceData();
+}
+
+function setDefaults() {
+  FOUR_WHEELERS = JSON.parse(JSON.stringify(DEFAULT_FOUR_WHEELERS));
+  TWO_WHEELERS = JSON.parse(JSON.stringify(DEFAULT_TWO_WHEELERS));
+  CONDEMNED = JSON.parse(JSON.stringify(DEFAULT_CONDEMNED));
+  SERVICE_DATA = JSON.parse(JSON.stringify(DEFAULT_SERVICE_DATA));
+}
+
+function autoPopulateServiceData() {
+  const allActive = [
+    ...FOUR_WHEELERS.map(v => ({...v, type:'4W'})),
+    ...TWO_WHEELERS.map(v => ({...v, type:'2W'}))
+  ];
+  allActive.forEach(v => {
+    if (!SERVICE_DATA.find(s => s.reg === v.reg)) {
+      SERVICE_DATA.push({
+        sl: SERVICE_DATA.length+1, reg: v.reg, model: v.model, type: v.type,
+        totalMeterRead:0, fuelConsumed:0, kmMonth:0,
+        lastSvc:null, nextSvc:null, insExp:null, batteryDate:null, tyreDate:null,
+        majorRep:0, minorRep:0
+      });
+    }
+  });
+}
+
+function saveData(action) {
+  setSaveIndicator('saving');
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      fourWheelers: FOUR_WHEELERS,
+      twoWheelers: TWO_WHEELERS,
+      condemned: CONDEMNED,
+      serviceData: SERVICE_DATA,
+      lastSaved: new Date().toISOString()
+    }));
+    addLog(action || 'Data saved');
+    setSaveIndicator('saved');
+  } catch(e) {
+    setSaveIndicator('unsaved');
+    alert('⚠️ Storage error: ' + e.message);
+  }
+}
+
+function setSaveIndicator(state) {
+  const el = document.getElementById('save-indicator');
+  if (!el) return;
+  el.className = 'save-ind ' + state;
+  if (state === 'saved') el.textContent = '● SAVED';
+  else if (state === 'saving') el.textContent = '◌ SAVING...';
+  else el.textContent = '● UNSAVED';
+}
+
+// ═══════════════════════════════════════════════════════
+//  DATE FORMATTER — converts YYYY-MM-DD → DD-MM-YYYY
+// ═══════════════════════════════════════════════════════
+function fmtD(d) {
+  if(!d) return 'N/A';
+  const p = d.split('-');
+  return p.length === 3 ? `${p[2]}-${p[1]}-${p[0]}` : d;
+}
+
+// ═══════════════════════════════════════════════════════
+//  ACTIVITY LOG
+// ═══════════════════════════════════════════════════════
+function addLog(msg) {
+  try {
+    const logs = JSON.parse(localStorage.getItem(LOG_KEY) || '[]');
+    logs.unshift({ time: new Date().toLocaleString('en-IN'), msg });
+    if (logs.length > 200) logs.pop();
+    localStorage.setItem(LOG_KEY, JSON.stringify(logs));
+    renderLog();
+  } catch(e) {}
+}
+function renderLog() {
+  const el = document.getElementById('activity-log');
+  if (!el) return;
+  try {
+    const logs = JSON.parse(localStorage.getItem(LOG_KEY) || '[]');
+    if (!logs.length) { el.textContent = 'No activity recorded yet.'; return; }
+    el.innerHTML = logs.map(l => `<div><span style="color:var(--blu);font-weight:700;">[${l.time}]</span> ${l.msg}</div>`).join('');
+  } catch(e) {}
+}
+function clearLog() {
+  if (confirm('Clear the activity log?')) {
+    localStorage.removeItem(LOG_KEY);
+    renderLog();
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+//  AUTH
+// ═══════════════════════════════════════════════════════
+function doLogin() {
+  const u = document.getElementById('uid').value.trim();
+  const p = document.getElementById('pwd').value.trim();
+  if (u === 'KSPW' && p === 'KSPW@123') {
+    document.getElementById('login-screen').style.display = 'none';
+    const app = document.getElementById('app');
+    app.style.display = 'flex';
+    loadData();
+    initApp();
+    addLog('User logged in');
+  } else {
+    document.getElementById('login-err').textContent = '⚡ Invalid credentials provided.';
+  }
+}
+document.getElementById('pwd').addEventListener('keydown', e => { if(e.key==='Enter') doLogin(); });
+function doLogout() {
+  addLog('User logged out');
+  document.getElementById('login-screen').style.display = 'flex';
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('uid').value = '';
+  document.getElementById('pwd').value = '';
+  document.getElementById('login-err').textContent = '';
+}
+
+// ═══════════════════════════════════════════════════════
+//  NAV & TIME
+// ═══════════════════════════════════════════════════════
+function showPage(id, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  if(el) { document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active')); el.classList.add('active'); }
+  if(id === 'reports') { renderLog(); refreshStorageStatus(); }
+}
+function updateTime() {
+  document.getElementById('topbar-time').textContent = new Date().toLocaleString('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
+}
+
+// ═══════════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════════
+function initApp() {
+  updateTime();
+  renderStats(); renderDashChart(); renderAlerts(); renderDashTable();
+  render4W(); render2W(); renderCondemned();
+  renderServiceAll(); populateMonthFilter(); renderMonthlyLog(); renderCompliance();
+}
+setInterval(updateTime, 1000);
+
+// ═══════════════════════════════════════════════════════
+//  STATS
+// ═══════════════════════════════════════════════════════
+function renderStats() {
+  const today = new Date();
+  const od = SERVICE_DATA.filter(v => v.nextSvc && new Date(v.nextSvc) < today).length;
+  document.getElementById('stat-total').textContent = FOUR_WHEELERS.length + TWO_WHEELERS.length + CONDEMNED.length;
+  document.getElementById('stat-4w').textContent = FOUR_WHEELERS.length;
+  document.getElementById('stat-2w').textContent = TWO_WHEELERS.length;
+  document.getElementById('stat-cond').textContent = CONDEMNED.length;
+  document.getElementById('stat-overdue').textContent = od;
+}
+
+// ═══════════════════════════════════════════════════════
+//  CHART
+// ═══════════════════════════════════════════════════════
+function renderDashChart() {
+  const makes = {};
+  [...FOUR_WHEELERS,...TWO_WHEELERS].forEach(v => { const m = v.model.split(' ')[0]; makes[m] = (makes[m]||0)+1; });
+  const sorted = Object.entries(makes).sort((a,b) => b[1]-a[1]);
+  if(!sorted.length) { document.getElementById('fleet-chart').innerHTML='<div style="color:var(--txt3);font-size:14px;">No Data</div>'; return; }
+  const max = sorted[0][1];
+  const colors = ['#0052CC','#E65C00','#059669','#DC2626','#D97706','#4B5563','#2563EB'];
+  document.getElementById('fleet-chart').innerHTML = sorted.slice(0,8).map(([name,count],i) => `
+    <div class="bc-row">
+      <div class="bc-lbl">${name}</div>
+      <div class="bc-track"><div class="bc-fill" style="width:${Math.round(count/max*100)}%;background:${colors[i%colors.length]};"></div></div>
+      <div class="bc-val">${count}</div>
+    </div>`).join('');
+}
+
+// ═══════════════════════════════════════════════════════
+//  ALERTS
+// ═══════════════════════════════════════════════════════
+function renderAlerts() {
+  const today = new Date(); const alerts = [];
+  SERVICE_DATA.forEach(v => {
+    if(!v.nextSvc) return;
+    const d = new Date(v.nextSvc);
+    const diff = Math.round((d-today)/86400000);
+    if(diff<0) alerts.push({type:'danger',ico:'🔴',title:`${v.model} (${v.reg})`,msg:`Service overdue by ${Math.abs(diff)} days`,time:v.nextSvc});
+    else if(diff<30) alerts.push({type:'warn',ico:'🟡',title:`${v.model} (${v.reg})`,msg:`Service due in ${diff} days`,time:v.nextSvc});
+  });
+  alerts.push({type:'info',ico:'ℹ️',title:`${FOUR_WHEELERS.filter(v=>v.year<=2012).length} vehicles aged 12+ years`,msg:'Consider fitness review / condemnation evaluation',time:''});
+  alerts.push({type:'warn',ico:'⚠️',title:`${CONDEMNED.length} condemned vehicles pending disposal`,msg:'Awaiting disposal approval',time:''});
+  document.getElementById('alert-list').innerHTML = alerts.slice(0,6).map(a => `
+    <div class="al-item ${a.type==='warn'?'warn':a.type==='info'?'info':''}">
+      <div class="al-ico">${a.ico}</div>
+      <div><div class="al-txt"><strong>${a.title}</strong><br>${a.msg}</div>
+      ${a.time?`<div class="al-time">DUE: ${fmtD(a.time)}</div>`:''}</div>
+    </div>`).join('');
+}
+
+// ═══════════════════════════════════════════════════════
+//  DASH TABLE
+// ═══════════════════════════════════════════════════════
+function renderDashTable() {
+  document.getElementById('dash-table').innerHTML = [...FOUR_WHEELERS.slice(0,8),...TWO_WHEELERS.slice(0,4)].map(v => `
+    <tr>
+      <td style="color:var(--txt3);font-size:12px;font-weight:600;">${v.sl}</td>
+      <td><span class="reg">${v.reg}</span></td>
+      <td style="font-weight:700;">${v.model}</td>
+      <td style="color:var(--txt2);">${v.year}</td>
+      <td><span class="badge ${FOUR_WHEELERS.includes(v)?'b-blu':'b-grn'}">${FOUR_WHEELERS.includes(v)?'4W':'2W'}</span></td>
+      <td style="color:var(--txt2);">${v.allotted}</td>
+      <td><span class="badge b-grn">ACTIVE</span></td>
+    </tr>`).join('');
+}
+
+// ═══════════════════════════════════════════════════════
+//  4W
+// ═══════════════════════════════════════════════════════
+function render4W() {
+  const q = (document.getElementById('search-4w')||{}).value||'';
+  const m = (document.getElementById('filter-4w-type')||{}).value||'';
+  const f = FOUR_WHEELERS.filter(v => (v.reg+v.model+v.allotted).toLowerCase().includes(q.toLowerCase()) && (!m||v.model.toLowerCase().includes(m.toLowerCase())));
+  document.getElementById('table-4w').innerHTML = f.map((v,i) => `
+    <tr>
+      <td style="color:var(--txt3);font-size:12px;font-weight:600;">${i+1}</td>
+      <td><span class="reg">${v.reg}</span></td>
+      <td style="font-weight:700;">${v.model}</td>
+      <td style="color:var(--txt2);">${v.year}</td>
+      <td style="color:var(--txt2);">${v.allottedYear||'—'}</td>
+      <td style="color:var(--txt2);">${v.allotted}</td>
+      <td><span class="badge b-blu">${v.rank||'—'}</span></td>
+      <td><div class="tact">
+        <button class="btn org" onclick='showDetail4W(${JSON.stringify(v)})'>View</button>
+        <button class="btn blu" onclick='openEditModal("${v.reg}")'>Edit</button>
+        <button class="btn red" onclick='deleteVehicle("${v.reg}")'>Del</button>
+      </div></td>
+    </tr>`).join('');
+  document.getElementById('count-4w').textContent = `${f.length} / ${FOUR_WHEELERS.length} vehicles`;
+}
+function filterTable(t) { t==='4w'?render4W():render2W(); }
+
+// ═══════════════════════════════════════════════════════
+//  2W
+// ═══════════════════════════════════════════════════════
+function render2W() {
+  const q = (document.getElementById('search-2w')||{}).value||'';
+  const m = (document.getElementById('filter-2w-make')||{}).value||'';
+  const f = TWO_WHEELERS.filter(v => (v.reg+v.model+v.allotted+(v.rank||'')).toLowerCase().includes(q.toLowerCase()) && (!m||v.model.toLowerCase().includes(m.toLowerCase())));
+  document.getElementById('table-2w').innerHTML = f.map((v,i) => `
+    <tr>
+      <td style="color:var(--txt3);font-size:12px;font-weight:600;">${i+1}</td>
+      <td><span class="reg">${v.reg}</span></td>
+      <td style="font-weight:700;">${v.model}</td>
+      <td style="color:var(--txt2);">${v.year}</td>
+      <td style="color:var(--txt2);">${v.allottedYear||'—'}</td>
+      <td style="color:var(--txt2);">${v.allotted}</td>
+      <td><span class="badge b-blu">${v.rank||'—'}</span></td>
+      <td><div class="tact">
+        <button class="btn org" onclick='showDetail2W(${JSON.stringify(v)})'>View</button>
+        <button class="btn blu" onclick='openEditModal("${v.reg}")'>Edit</button>
+        <button class="btn red" onclick='deleteVehicle("${v.reg}")'>Del</button>
+      </div></td>
+    </tr>`).join('');
+  document.getElementById('count-2w').textContent = `${f.length} / ${TWO_WHEELERS.length} vehicles`;
+}
+
+// ═══════════════════════════════════════════════════════
+//  CONDEMNED
+// ═══════════════════════════════════════════════════════
+function renderCondemned() {
+  const q = (document.getElementById('search-condemned')||{}).value||'';
+  const f = CONDEMNED.filter(v => (v.reg+' '+v.model).toLowerCase().includes(q.toLowerCase()));
+  document.getElementById('table-condemned').innerHTML = f.map((v,i) => `
+    <tr class="condemned">
+      <td style="font-size:12px;font-weight:600;">${i+1}</td>
+      <td style="color:var(--txt3);">${v.reg}</td>
+      <td>${v.model}</td>
+      <td style="color:var(--txt2);">${v.year}</td>
+      <td style="font-weight:600;color:var(--red);">${v.condemnedYear||'—'}</td>
+      <td><div class="tact">
+        <span class="badge b-red" style="margin-right:10px;">CONDEMNED</span>
+        <button class="btn blu" onclick='openEditModal("${v.reg}")'>Edit</button>
+        <button class="btn red" onclick='deleteVehicle("${v.reg}")'>Del</button>
+      </div></td>
+    </tr>`).join('');
+  document.getElementById('count-condemned').textContent = `${f.length} / ${CONDEMNED.length} vehicles`;
+}
+
+// ═══════════════════════════════════════════════════════
+//  SERVICE
+// ═══════════════════════════════════════════════════════
+function switchTab(page, tab, btn) {
+  document.querySelectorAll('#page-'+page+' .tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('#page-'+page+' .tab-content').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('svc-'+tab).classList.add('active');
+}
+function renderServiceAll() {
+  const q = (document.getElementById('search-service')||{}).value||'';
+  let data = SERVICE_DATA;
+  if(q) data = data.filter(v => (v.reg+' '+v.model).toLowerCase().includes(q.toLowerCase()));
+  const today = new Date();
+  document.getElementById('svc-all-body').innerHTML = data.map((v,i) => {
+    const od = v.nextSvc && new Date(v.nextSvc)<today;
+    return `<tr>
+      <td style="color:var(--txt3);font-size:12px;font-weight:600;">${i+1}</td>
+      <td><span class="reg">${v.reg}</span></td>
+      <td style="font-weight:700;">${v.model}</td>
+      <td><span class="badge ${v.type==='4W'?'b-blu':'b-grn'}">${v.type}</span></td>
+      <td style="color:var(--txt2);">${fmtD(v.lastSvc)}</td>
+      <td style="font-weight:600;">${v.totalMeterRead?v.totalMeterRead.toLocaleString():'—'}</td>
+      <td style="font-weight:600;color:${od?'var(--red)':'var(--txt)'};">${fmtD(v.nextSvc)}</td>
+      <td><span class="badge ${od?'b-red':'b-grn'}">${od?'OVERDUE':'OK'}</span></td>
+      <td><button class="btn blu" onclick='openServiceModal("${v.reg}")'>Update</button></td>
+    </tr>`;}).join('');
+  const od = data.filter(v => v.nextSvc && new Date(v.nextSvc)<today);
+  document.getElementById('svc-overdue-body').innerHTML = od.map((v,i) => {
+    const days = Math.round((today-new Date(v.nextSvc))/86400000);
+    return `<tr>
+      <td style="font-size:12px;font-weight:600;">${i+1}</td>
+      <td><span class="reg">${v.reg}</span></td>
+      <td style="font-weight:700;">${v.model}</td>
+      <td style="color:var(--txt2);">${fmtD(v.lastSvc)}</td>
+      <td style="font-weight:600;color:var(--red);">${fmtD(v.nextSvc)}</td>
+      <td><span style="color:var(--red);font-weight:700;">${days}d</span></td>
+    </tr>`;}).join('');
+  document.getElementById('svc-battery-body').innerHTML = data.map((v,i) => `
+    <tr>
+      <td style="color:var(--txt3);font-size:12px;font-weight:600;">${i+1}</td>
+      <td><span class="reg">${v.reg}</span></td>
+      <td style="font-weight:700;">${v.model}</td>
+      <td>${fmtD(v.batteryDate)}</td>
+      <td><span class="badge ${v.batteryDate?'b-grn':'b-ylw'}">${v.batteryDate?'DONE':'PENDING'}</span></td>
+    </tr>`).join('');
+  document.getElementById('svc-tyre-body').innerHTML = data.map((v,i) => `
+    <tr>
+      <td style="color:var(--txt3);font-size:12px;font-weight:600;">${i+1}</td>
+      <td><span class="reg">${v.reg}</span></td>
+      <td style="font-weight:700;">${v.model}</td>
+      <td>${fmtD(v.tyreDate)}</td>
+      <td><span class="badge ${v.tyreDate?'b-grn':'b-ylw'}">${v.tyreDate?'DONE':'PENDING'}</span></td>
+    </tr>`).join('');
+}
+
+// ═══════════════════════════════════════════════════════
+//  MONTHLY
+// ═══════════════════════════════════════════════════════
+function populateMonthFilter() {
+  const sel = document.getElementById('filter-month-vehicle');
+  sel.innerHTML = '<option value="">Filter by Vehicle (All)</option>';
+  SERVICE_DATA.forEach(v => { const o = document.createElement('option'); o.value=v.reg; o.textContent=`${v.reg} — ${v.model}`; sel.appendChild(o); });
+}
+function renderMonthlyLog() {
+  const rf = (document.getElementById('filter-month-vehicle')||{}).value||'';
+  const q = (document.getElementById('search-monthly')||{}).value||'';
+  const all = [...FOUR_WHEELERS,...TWO_WHEELERS];
+  let data = SERVICE_DATA;
+  if(rf) data = data.filter(v => v.reg===rf);
+  if(q) data = data.filter(v => (v.reg+' '+v.model).toLowerCase().includes(q.toLowerCase()));
+  document.getElementById('monthly-body').innerHTML = data.map((v,i) => {
+    const av = all.find(x => x.reg===v.reg)||{};
+    const fuelFix = v.type==='2W' ? 15 : 100;
+    return `<tr>
+      <td style="color:var(--txt3);font-size:12px;font-weight:600;">${i+1}</td>
+      <td><span class="reg">${v.reg}</span></td>
+      <td style="font-weight:700;">${v.model}</td>
+      <td style="color:var(--txt2);">${av.allotted||'—'}</td>
+      <td><span class="badge b-blu">${fuelFix} L</span></td>
+      <td style="color:var(--txt2);">${v.fuelConsumed||'—'}</td>
+      <td style="color:var(--txt2);">${v.kmMonth||'—'}</td>
+      <td style="color:var(--txt2);">${fmtD(v.lastSvc)}</td>
+      <td style="color:var(--txt2);">${fmtD(v.nextSvc)}</td>
+      <td style="font-weight:600;color:var(--org);">${v.majorRep?'₹'+v.majorRep.toLocaleString():'—'}</td>
+      <td style="font-weight:600;color:var(--blu);">${v.minorRep?'₹'+v.minorRep.toLocaleString():'—'}</td>
+      <td><button class="btn blu" onclick='openServiceModal("${v.reg}")'>Update</button></td>
+    </tr>`;}).join('');
+  document.getElementById('count-monthly').textContent = `${data.length} records`;
+}
+
+// ═══════════════════════════════════════════════════════
+//  COMPLIANCE
+// ═══════════════════════════════════════════════════════
+function renderCompliance() {
+  const q = (document.getElementById('search-compliance')||{}).value||'';
+  let data = SERVICE_DATA;
+  if(q) data = data.filter(v => (v.reg+' '+v.model).toLowerCase().includes(q.toLowerCase()));
+  const today = new Date();
+  document.getElementById('compliance-body').innerHTML = data.map((v,i) => {
+    const insOk = v.insExp && new Date(v.insExp)>today;
+    const batOk = !!v.batteryDate; const tyreOk = !!v.tyreDate;
+    const score = [insOk,batOk,tyreOk].filter(Boolean).length;
+    return `<tr>
+      <td style="color:var(--txt3);font-size:12px;font-weight:600;">${i+1}</td>
+      <td><span class="reg">${v.reg}</span></td>
+      <td style="font-weight:700;">${v.model}</td>
+      <td style="font-weight:600;color:${insOk?'var(--grn)':'var(--red)'};">${fmtD(v.insExp)}</td>
+      <td style="font-weight:600;color:${batOk?'var(--grn)':'var(--ylw)'};">${v.batteryDate?fmtD(v.batteryDate):'NOT YET'}</td>
+      <td style="font-weight:600;color:${tyreOk?'var(--grn)':'var(--ylw)'};">${v.tyreDate?fmtD(v.tyreDate):'NOT YET'}</td>
+      <td style="font-weight:600;color:var(--org);">${(v.majorRep||0)+(v.minorRep||0)?'₹'+((v.majorRep||0)+(v.minorRep||0)).toLocaleString():'—'}</td>
+      <td><span class="badge ${score===3?'b-grn':score>=1?'b-ylw':'b-red'}">${score===3?'COMPLIANT':score>=1?'PARTIAL':'NON-COMPLIANT'}</span></td>
+      <td><button class="btn blu" onclick='openComplianceModal("${v.reg}")'>Update</button></td>
+    </tr>`;}).join('');
+  document.getElementById('count-compliance').textContent = `${data.length} records`;
+}
+
+// ═══════════════════════════════════════════════════════
+//  MODALS (VIEW)
+// ═══════════════════════════════════════════════════════
+function showDetail4W(v) {
+  document.getElementById('modal-title').textContent = `${v.reg} — ${v.model}`;
+  const s = SERVICE_DATA.find(x => x.reg===v.reg)||{};
+  const fuelFix = s.fuelFixation!==undefined ? s.fuelFixation : 100;
+  document.getElementById('modal-body').innerHTML = `
+    <div class="dg2">
+      <div><div class="dk">Registration</div><div class="dv blu">${v.reg}</div></div>
+      <div><div class="dk">Model</div><div class="dv">${v.model}</div></div>
+      <div><div class="dk">Make Year</div><div class="dv">${v.year}</div></div>
+      <div><div class="dk">Allotted Year</div><div class="dv">${v.allottedYear||'—'}</div></div>
+      <div><div class="dk">Allotted To</div><div class="dv">${v.allotted}</div></div>
+      <div><div class="dk">Status</div><div class="dv" style="color:var(--grn)">ACTIVE</div></div>
+    </div>
+    <div class="modal-div"></div><div class="dg2">
+      <div><div class="dk">Fuel Fixation (L)</div><div class="dv">${fuelFix} L</div></div>
+      <div><div class="dk">Total Meter Read</div><div class="dv">${s.totalMeterRead?s.totalMeterRead.toLocaleString()+' km':'—'}</div></div>
+      <div><div class="dk">Fuel Consumed (L)</div><div class="dv">${s.fuelConsumed||'—'}</div></div>
+      <div><div class="dk">KM This Month</div><div class="dv">${s.kmMonth||'—'}</div></div>
+      <div><div class="dk">Last Service</div><div class="dv">${fmtD(s.lastSvc)}</div></div>
+      <div><div class="dk">Next Service</div><div class="dv">${fmtD(s.nextSvc)}</div></div>
+      <div><div class="dk">Battery Changed</div><div class="dv">${s.batteryDate?fmtD(s.batteryDate):'NOT YET'}</div></div>
+      <div><div class="dk">Tyre Changed</div><div class="dv">${s.tyreDate?fmtD(s.tyreDate):'NOT YET'}</div></div>
+      <div><div class="dk">Major Repair (₹)</div><div class="dv" style="color:var(--org)">${s.majorRep?'₹'+s.majorRep.toLocaleString():'—'}</div></div>
+      <div><div class="dk">Minor Repair (₹)</div><div class="dv">${s.minorRep?'₹'+s.minorRep.toLocaleString():'—'}</div></div>
+    </div>`;
+  document.getElementById('modal-overlay').classList.add('open');
+}
+function showDetail2W(v) {
+  document.getElementById('modal-title').textContent = `${v.reg} — ${v.model}`;
+  const s = SERVICE_DATA.find(x => x.reg===v.reg)||{};
+  const fuelFix = s.fuelFixation!==undefined ? s.fuelFixation : 15;
+  document.getElementById('modal-body').innerHTML = `
+    <div class="dg2">
+      <div><div class="dk">Registration</div><div class="dv blu">${v.reg}</div></div>
+      <div><div class="dk">Model</div><div class="dv">${v.model}</div></div>
+      <div><div class="dk">Make Year</div><div class="dv">${v.year}</div></div>
+      <div><div class="dk">Allotted Year</div><div class="dv">${v.allottedYear||'—'}</div></div>
+      <div><div class="dk">Allotted To</div><div class="dv">${v.allotted}</div></div>
+      <div><div class="dk">Rank</div><div class="dv">${v.rank||'—'}</div></div>
+    </div>
+    <div class="modal-div"></div><div class="dg2">
+      <div><div class="dk">Fuel Fixation (L)</div><div class="dv">${fuelFix} L</div></div>
+      <div><div class="dk">Total Meter Read</div><div class="dv">${s.totalMeterRead?s.totalMeterRead.toLocaleString()+' km':'—'}</div></div>
+      <div><div class="dk">Fuel Consumed (L)</div><div class="dv">${s.fuelConsumed||'—'}</div></div>
+      <div><div class="dk">KM This Month</div><div class="dv">${s.kmMonth||'—'}</div></div>
+      <div><div class="dk">Last Service</div><div class="dv">${fmtD(s.lastSvc)}</div></div>
+      <div><div class="dk">Next Service</div><div class="dv">${fmtD(s.nextSvc)}</div></div>
+      <div><div class="dk">Battery Changed</div><div class="dv">${s.batteryDate?fmtD(s.batteryDate):'NOT YET'}</div></div>
+      <div><div class="dk">Tyre Changed</div><div class="dv">${s.tyreDate?fmtD(s.tyreDate):'NOT YET'}</div></div>
+      <div><div class="dk">Major Repair (₹)</div><div class="dv" style="color:var(--org)">${s.majorRep?'₹'+s.majorRep.toLocaleString():'—'}</div></div>
+    </div>`;
+  document.getElementById('modal-overlay').classList.add('open');
+}
+function closeModal(e) { if(e.target===document.getElementById('modal-overlay')) closeModalDirect(); }
+function closeModalDirect() { document.getElementById('modal-overlay').classList.remove('open'); }
+
+// ═══════════════════════════════════════════════════════
+//  REPORTS
+// ═══════════════════════════════════════════════════════
+let lastReportData = [];
+let lastReportTitle = '';
+
+function generateReport(type) {
+  const out = document.getElementById('report-output');
+  out.style.display = 'block'; out.scrollIntoView({behavior:'smooth'});
+  const titles = {
+    'fleet-summary':'Fleet Summary',
+    'service-due':'Service Due Report',
+    'battery-tyre':'Battery & Tyre Report',
+    'condemned-report':'Condemnation Report',
+    'officer-allocation':'Officer Allocation',
+    'insurance':'Insurance Expiry',
+    'monthly-log':'Monthly Log'
+  };
+  lastReportTitle = titles[type];
+  document.getElementById('report-out-title').textContent = lastReportTitle;
+  const today = new Date();
+
+  if(type==='fleet-summary') {
+    const m4={},m2={};
+    FOUR_WHEELERS.forEach(v=>{m4[v.model]=(m4[v.model]||0)+1;});
+    TWO_WHEELERS.forEach(v=>{m2[v.model]=(m2[v.model]||0)+1;});
+    lastReportData=[
+      ...Object.entries(m4).map(([m,c])=>({'Type':'4W','Make/Model':m,'Count':c,'Percentage':((c/FOUR_WHEELERS.length)*100).toFixed(1)+'%'})),
+      ...Object.entries(m2).map(([m,c])=>({'Type':'2W','Make/Model':m,'Count':c,'Percentage':((c/TWO_WHEELERS.length)*100).toFixed(1)+'%'}))
+    ];
+    document.getElementById('report-thead').innerHTML='<tr><th>Type</th><th>Make / Model</th><th>Count</th><th>%</th></tr>';
+    document.getElementById('report-tbody').innerHTML=lastReportData.map(r=>`<tr><td>${r.Type}</td><td>${r['Make/Model']}</td><td>${r.Count}</td><td>${r.Percentage}</td></tr>`).join('');
+
+  } else if(type==='service-due') {
+    lastReportData=SERVICE_DATA.filter(v=>v.nextSvc).map(v=>({'Reg No':v.reg,'Model':v.model,'Type':v.type,'Last Service':v.lastSvc||'N/A','Next Service':v.nextSvc,'Status':new Date(v.nextSvc)<today?'OVERDUE':'UPCOMING','Days Overdue':new Date(v.nextSvc)<today?Math.round((today-new Date(v.nextSvc))/86400000):'—'}));
+    document.getElementById('report-thead').innerHTML='<tr><th>Reg No</th><th>Model</th><th>Type</th><th>Last Service</th><th>Next Service</th><th>Status</th><th>Days Overdue</th></tr>';
+    document.getElementById('report-tbody').innerHTML=lastReportData.map(r=>`<tr><td><span class="reg">${r['Reg No']}</span></td><td>${r.Model}</td><td><span class="badge ${r.Type==='4W'?'b-blu':'b-grn'}">${r.Type}</span></td><td>${r['Last Service']}</td><td>${r['Next Service']}</td><td><span class="badge ${r.Status==='OVERDUE'?'b-red':'b-ylw'}">${r.Status}</span></td><td style="color:var(--red);font-weight:700;">${r['Days Overdue']}</td></tr>`).join('');
+
+  } else if(type==='battery-tyre') {
+    lastReportData=SERVICE_DATA.map(v=>({'Reg No':v.reg,'Model':v.model,'Type':v.type,'Battery Changed':v.batteryDate||'NOT YET','Tyre Changed':v.tyreDate||'NOT YET','Battery Status':v.batteryDate?'DONE':'PENDING','Tyre Status':v.tyreDate?'DONE':'PENDING'}));
+    document.getElementById('report-thead').innerHTML='<tr><th>Reg No</th><th>Model</th><th>Type</th><th>Battery Changed</th><th>Tyre Changed</th><th>Battery Status</th><th>Tyre Status</th></tr>';
+    document.getElementById('report-tbody').innerHTML=lastReportData.map(r=>`<tr><td><span class="reg">${r['Reg No']}</span></td><td>${r.Model}</td><td><span class="badge ${r.Type==='4W'?'b-blu':'b-grn'}">${r.Type}</span></td><td>${r['Battery Changed']}</td><td>${r['Tyre Changed']}</td><td><span class="badge ${r['Battery Status']==='DONE'?'b-grn':'b-ylw'}">${r['Battery Status']}</span></td><td><span class="badge ${r['Tyre Status']==='DONE'?'b-grn':'b-ylw'}">${r['Tyre Status']}</span></td></tr>`).join('');
+
+  } else if(type==='condemned-report') {
+    lastReportData=CONDEMNED.map((v,i)=>({'SL':i+1,'Reg No':v.reg,'Model':v.model,'Model Year':v.year,'Condemned Year':v.condemnedYear||'—','Status':'CONDEMNED'}));
+    document.getElementById('report-thead').innerHTML='<tr><th>SL</th><th>Reg No</th><th>Model</th><th>Model Year</th><th>Condemned Year</th><th>Status</th></tr>';
+    document.getElementById('report-tbody').innerHTML=lastReportData.map(r=>`<tr><td>${r.SL}</td><td style="font-size:12px;font-weight:600;">${r['Reg No']}</td><td>${r.Model}</td><td>${r['Model Year']}</td><td style="font-weight:600;color:var(--red);">${r['Condemned Year']}</td><td><span class="badge b-red">CONDEMNED</span></td></tr>`).join('');
+
+  } else if(type==='officer-allocation') {
+    lastReportData=[
+      ...FOUR_WHEELERS.map((v,i)=>({'SL':i+1,'Reg No':v.reg,'Model':v.model,'Year':v.year,'Type':'4W','Officer / Section':v.allotted,'Rank':'—'})),
+      ...TWO_WHEELERS.map((v,i)=>({'SL':FOUR_WHEELERS.length+i+1,'Reg No':v.reg,'Model':v.model,'Year':v.year,'Type':'2W','Officer / Section':v.allotted,'Rank':v.rank||'—'}))
+    ];
+    document.getElementById('report-thead').innerHTML='<tr><th>SL</th><th>Reg No</th><th>Model</th><th>Year</th><th>Type</th><th>Officer / Section</th><th>Rank</th></tr>';
+    document.getElementById('report-tbody').innerHTML=lastReportData.map(r=>`<tr><td>${r.SL}</td><td><span class="reg">${r['Reg No']}</span></td><td>${r.Model}</td><td>${r.Year}</td><td><span class="badge ${r.Type==='4W'?'b-blu':'b-grn'}">${r.Type}</span></td><td>${r['Officer / Section']}</td><td><span class="badge b-blu">${r.Rank}</span></td></tr>`).join('');
+
+  } else if(type==='insurance') {
+    lastReportData=SERVICE_DATA.filter(v=>v.insExp).map(v=>({'Reg No':v.reg,'Model':v.model,'Type':v.type,'Ins Expiry Date':v.insExp,'Status':new Date(v.insExp)<today?'EXPIRED':'VALID'}));
+    document.getElementById('report-thead').innerHTML='<tr><th>Reg No</th><th>Model</th><th>Type</th><th>Ins Expiry Date</th><th>Status</th></tr>';
+    document.getElementById('report-tbody').innerHTML=lastReportData.map(r=>`<tr><td><span class="reg">${r['Reg No']}</span></td><td>${r.Model}</td><td><span class="badge ${r.Type==='4W'?'b-blu':'b-grn'}">${r.Type}</span></td><td>${r['Ins Expiry Date']}</td><td><span class="badge ${r.Status==='EXPIRED'?'b-red':'b-grn'}">${r.Status}</span></td></tr>`).join('');
+
+  } else if(type==='monthly-log') {
+    const allV = [...FOUR_WHEELERS,...TWO_WHEELERS];
+    lastReportData=SERVICE_DATA.map((v,i)=>{
+      const av=allV.find(x=>x.reg===v.reg)||{};
+      const fuelFix = v.type==='2W' ? 15 : 100;
+      return {
+        'SL':i+1,'Reg No':v.reg,'Model':v.model,'Type':v.type,
+        'Allotted To':av.allotted||'—',
+        'Fuel Fixation (L)':fuelFix,
+        'KM Reading':v.kmReading||0,
+        'Repair Date':v.repairDate||'N/A',
+        'Last Service':v.lastSvc||'N/A','Next Service':v.nextSvc||'N/A',
+        'Major Repair (₹)':v.majorRep||0,'Minor Repair (₹)':v.minorRep||0
+      };
+    });
+    document.getElementById('report-thead').innerHTML='<tr><th>SL</th><th>Reg No</th><th>Model</th><th>Type</th><th>Allotted To</th><th>Fuel Fixation (L)</th><th>KM Reading</th><th>Repair Date</th><th>Last Service</th><th>Next Service</th><th>Major Repair (₹)</th><th>Minor Repair (₹)</th></tr>';
+    document.getElementById('report-tbody').innerHTML=lastReportData.map(r=>`<tr>
+      <td style="color:var(--txt3);font-size:12px;">${r.SL}</td>
+      <td><span class="reg">${r['Reg No']}</span></td>
+      <td style="font-weight:700;">${r.Model}</td>
+      <td><span class="badge ${r.Type==='4W'?'b-blu':'b-grn'}">${r.Type}</span></td>
+      <td style="color:var(--txt2);">${r['Allotted To']}</td>
+      <td><span class="badge b-blu">${r['Fuel Fixation (L)']} L</span></td>
+      <td style="font-weight:600;">${r['KM Reading']?r['KM Reading'].toLocaleString():'—'}</td>
+      <td style="color:var(--txt2);">${r['Repair Date']}</td>
+      <td style="color:var(--txt2);">${r['Last Service']}</td>
+      <td style="color:var(--txt2);">${r['Next Service']}</td>
+      <td style="color:var(--org);font-weight:600;">${r['Major Repair (₹)']?'₹'+r['Major Repair (₹)'].toLocaleString():'—'}</td>
+      <td style="color:var(--blu);font-weight:600;">${r['Minor Repair (₹)']?'₹'+r['Minor Repair (₹)'].toLocaleString():'—'}</td>
+    </tr>`).join('');
+  }
+}
+
+// Export current preview report as CSV
+function exportCSV() {
+  if(!lastReportData.length) return;
+  const keys = Object.keys(lastReportData[0]);
+  const csv = [keys.join(','),...lastReportData.map(r=>keys.map(k=>'"'+(r[k]||'').toString().replace(/"/g,'""')+'"').join(','))].join('\n');
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,\uFEFF'+encodeURIComponent(csv);
+  a.download = `MTO_${lastReportTitle.replace(/\s+/g,'_')}_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+}
+
+// Export current preview report as single-sheet Excel
+function exportSingleExcel() {
+  if(!lastReportData.length) return;
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.json_to_sheet(lastReportData);
+  _styleSheet(ws);
+  XLSX.utils.book_append_sheet(wb, ws, lastReportTitle.slice(0,30));
+  XLSX.writeFile(wb, `MTO_${lastReportTitle.replace(/\s+/g,'_')}_${new Date().toISOString().slice(0,10)}.xlsx`);
+  addLog(`Exported single Excel: ${lastReportTitle}`);
+}
+
+// ─── MASTER EXCEL EXPORT (all sheets) ───────────────────
+function exportAllExcel() {
+  const today = new Date();
+  const wb = XLSX.utils.book_new();
+  const allVehicles = [...FOUR_WHEELERS, ...TWO_WHEELERS];
+
+  // ── Sheet 1: 4-Wheelers ──
+  const fw = FOUR_WHEELERS.map((v,i)=>({
+    'SL':i+1,'Registration No':v.reg,'Make/Model':v.model,
+    'Year':v.year,'Allotted To':v.allotted,'Fleet Type':'4-Wheeler','Status':'ACTIVE'
+  }));
+  const ws1 = XLSX.utils.json_to_sheet(fw);
+  _styleSheet(ws1);
+  XLSX.utils.book_append_sheet(wb, ws1, '4-Wheelers');
+
+  // ── Sheet 2: 2-Wheelers ──
+  const tw = TWO_WHEELERS.map((v,i)=>({
+    'SL':i+1,'Registration No':v.reg,'Make/Model':v.model,
+    'Year':v.year,'Allotted To':v.allotted,'Rank':v.rank||'—','Fleet Type':'2-Wheeler','Status':'ACTIVE'
+  }));
+  const ws2 = XLSX.utils.json_to_sheet(tw);
+  _styleSheet(ws2);
+  XLSX.utils.book_append_sheet(wb, ws2, '2-Wheelers');
+
+  // ── Sheet 3: Condemned ──
+  const con = CONDEMNED.map((v,i)=>({
+    'SL':i+1,'Registration No':v.reg,'Make/Model':v.model,
+    'Model Year':v.year,'Condemned Year':v.condemnedYear||'—','Status':'CONDEMNED'
+  }));
+  const ws3 = XLSX.utils.json_to_sheet(con.length?con:[{'Note':'No condemned vehicles'}]);
+  _styleSheet(ws3);
+  XLSX.utils.book_append_sheet(wb, ws3, 'Condemned');
+
+  // ── Sheet 4: Monthly Log (full details) ──
+  const ml = SERVICE_DATA.map((v,i)=>{
+    const av = allVehicles.find(x=>x.reg===v.reg)||{};
+    const fuelFix = v.type==='2W' ? 15 : 100;
+    return {
+      'SL':i+1,
+      'Registration No':v.reg,
+      'Make/Model':v.model,
+      'Type':v.type,
+      'Allotted To':av.allotted||'—',
+      'Rank':av.rank||'—',
+      'Fuel Fixation (L)':fuelFix,
+      'KM Reading':v.kmReading||0,
+      'Repair Date':v.repairDate||'',
+      'Last Service Date':v.lastSvc||'',
+      'Next Service Date':v.nextSvc||'',
+      'Service Status':v.nextSvc?(new Date(v.nextSvc)<today?'OVERDUE':'OK'):'N/A',
+      'Insurance Expiry':v.insExp||'',
+      'Battery Changed':v.batteryDate||'',
+      'Tyre Changed':v.tyreDate||'',
+      'Major Repair Cost (Rs)':v.majorRep||0,
+      'Minor Repair Cost (Rs)':v.minorRep||0,
+      'Total Repair Cost (Rs)':(v.majorRep||0)+(v.minorRep||0)
+    };
+  });
+  const ws4 = XLSX.utils.json_to_sheet(ml);
+  _styleSheet(ws4);
+  XLSX.utils.book_append_sheet(wb, ws4, 'Monthly Log');
+
+  // ── Sheet 5: Service Log ──
+  const sl = SERVICE_DATA.map((v,i)=>({
+    'SL':i+1,'Registration No':v.reg,'Model':v.model,'Type':v.type,
+    'KM Reading':v.kmReading||0,'Repair Date':v.repairDate||'',
+    'Last Service':v.lastSvc||'','Next Service':v.nextSvc||'',
+    'Service Status':v.nextSvc?(new Date(v.nextSvc)<today?'OVERDUE':'OK'):'N/A',
+    'Battery Changed':v.batteryDate||'','Tyre Changed':v.tyreDate||'',
+    'Battery Status':v.batteryDate?'DONE':'PENDING','Tyre Status':v.tyreDate?'DONE':'PENDING'
+  }));
+  const ws5 = XLSX.utils.json_to_sheet(sl);
+  _styleSheet(ws5);
+  XLSX.utils.book_append_sheet(wb, ws5, 'Service Log');
+
+  // ── Sheet 6: Compliance ──
+  const comp = SERVICE_DATA.map((v,i)=>{
+    const insOk = v.insExp && new Date(v.insExp)>today;
+    const batOk = !!v.batteryDate; const tyreOk = !!v.tyreDate;
+    const score = [insOk,batOk,tyreOk].filter(Boolean).length;
+    return {
+      'SL':i+1,'Registration No':v.reg,'Model':v.model,'Type':v.type,
+      'Insurance Expiry':v.insExp||'',
+      'Insurance Status':insOk?'VALID':'EXPIRED/MISSING',
+      'Battery Changed':v.batteryDate||'','Battery Status':batOk?'DONE':'PENDING',
+      'Tyre Changed':v.tyreDate||'','Tyre Status':tyreOk?'DONE':'PENDING',
+      'Major Repair (Rs)':v.majorRep||0,
+      'Compliance Score':score+'/3',
+      'Compliance Status':score===3?'COMPLIANT':score>=1?'PARTIAL':'NON-COMPLIANT'
+    };
+  });
+  const ws6 = XLSX.utils.json_to_sheet(comp);
+  _styleSheet(ws6);
+  XLSX.utils.book_append_sheet(wb, ws6, 'Compliance');
+
+  // ── Sheet 7: Fleet Summary ──
+  const m4={},m2={};
+  FOUR_WHEELERS.forEach(v=>{m4[v.model]=(m4[v.model]||0)+1;});
+  TWO_WHEELERS.forEach(v=>{m2[v.model]=(m2[v.model]||0)+1;});
+  const summary=[
+    {'Category':'FLEET OVERVIEW','Item':'Total 4-Wheelers','Count':FOUR_WHEELERS.length,'Notes':''},
+    {'Category':'','Item':'Total 2-Wheelers','Count':TWO_WHEELERS.length,'Notes':''},
+    {'Category':'','Item':'Total Condemned','Count':CONDEMNED.length,'Notes':'Awaiting disposal'},
+    {'Category':'','Item':'Total Active Fleet','Count':FOUR_WHEELERS.length+TWO_WHEELERS.length,'Notes':''},
+    {'Category':'','Item':'Service Overdue','Count':SERVICE_DATA.filter(v=>v.nextSvc&&new Date(v.nextSvc)<today).length,'Notes':'Require immediate attention'},
+    {'Category':'','Item':'','Count':'','Notes':''},
+    {'Category':'4-WHEELER BREAKDOWN','Item':'Model','Count':'Count','Notes':''},
+    ...Object.entries(m4).sort((a,b)=>b[1]-a[1]).map(([m,c])=>({'Category':'','Item':m,'Count':c,'Notes':'4W'})),
+    {'Category':'','Item':'','Count':'','Notes':''},
+    {'Category':'2-WHEELER BREAKDOWN','Item':'Model','Count':'Count','Notes':''},
+    ...Object.entries(m2).sort((a,b)=>b[1]-a[1]).map(([m,c])=>({'Category':'','Item':m,'Count':c,'Notes':'2W'})),
+  ];
+  const ws7 = XLSX.utils.json_to_sheet(summary);
+  _styleSheet(ws7);
+  XLSX.utils.book_append_sheet(wb, ws7, 'Fleet Summary');
+
+  const fname = `MTO_Fleet_Complete_Report_${new Date().toISOString().slice(0,10)}.xlsx`;
+  XLSX.writeFile(wb, fname);
+  addLog('Exported complete Excel workbook: ' + fname);
+}
+
+// Helper: auto-width columns
+function _styleSheet(ws) {
+  if(!ws['!ref']) return;
+  const range = XLSX.utils.decode_range(ws['!ref']);
+  const colWidths = [];
+  for(let C = range.s.c; C <= range.e.c; C++) {
+    let maxW = 10;
+    for(let R = range.s.r; R <= range.e.r; R++) {
+      const cell = ws[XLSX.utils.encode_cell({r:R,c:C})];
+      if(cell && cell.v) maxW = Math.max(maxW, String(cell.v).length + 2);
+    }
+    colWidths.push({wch: Math.min(maxW, 40)});
+  }
+  ws['!cols'] = colWidths;
+}
+
+// ═══════════════════════════════════════════════════════
+//  CRUD — ADD / EDIT / DELETE VEHICLE
+// ═══════════════════════════════════════════════════════
+let editingRegNo = null;
+function openAddModal() {
+  editingRegNo = null;
+  document.getElementById('modal-title').textContent = 'Add New Vehicle';
+  renderForm({});
+  document.getElementById('modal-overlay').classList.add('open');
+}
+function openEditModal(reg) {
+  editingRegNo = reg;
+  document.getElementById('modal-title').textContent = 'Edit Vehicle — ' + reg;
+  let v = FOUR_WHEELERS.find(x=>x.reg===reg) || TWO_WHEELERS.find(x=>x.reg===reg) || CONDEMNED.find(x=>x.reg===reg);
+  let listType = '4W';
+  if(TWO_WHEELERS.find(x=>x.reg===reg)) listType = '2W';
+  if(CONDEMNED.find(x=>x.reg===reg)) listType = 'CONDEMNED';
+  v = {...v, listType};
+  renderForm(v);
+  document.getElementById('modal-overlay').classList.add('open');
+}
+function renderForm(data) {
+  document.getElementById('modal-body').innerHTML = `
+    <div class="form-grid">
+      <div>
+        <label class="form-lbl">Registration No.</label>
+        <input class="form-inp" id="f-reg" value="${data.reg||''}" ${editingRegNo?'readonly':''} placeholder="e.g. KA 01 G 1234">
+      </div>
+      <div>
+        <label class="form-lbl">Make / Model</label>
+        <input class="form-inp" id="f-model" value="${data.model||''}" placeholder="e.g. Mahindra Bolero">
+      </div>
+      <div>
+        <label class="form-lbl">Make Year</label>
+        <input class="form-inp" id="f-year" type="number" value="${data.year||new Date().getFullYear()}">
+      </div>
+      <div>
+        <label class="form-lbl">Allotted Year</label>
+        <input class="form-inp" id="f-allotted-year" type="number" value="${data.allottedYear||''}" placeholder="e.g. 2022">
+      </div>
+      <div>
+        <label class="form-lbl">Registry / Target List</label>
+        <select class="form-sel" id="f-type">
+          <option value="4W" ${data.listType==='4W'?'selected':''}>4-Wheeler Fleet</option>
+          <option value="2W" ${data.listType==='2W'?'selected':''}>2-Wheeler Fleet</option>
+          <option value="CONDEMNED" ${data.listType==='CONDEMNED'?'selected':''}>Condemned List</option>
+        </select>
+      </div>
+      <div>
+        <label class="form-lbl">Allotted To</label>
+        <input class="form-inp" id="f-allotted" value="${data.allotted||''}" placeholder="Officer or Section">
+      </div>
+      <div>
+        <label class="form-lbl">Rank (Optional)</label>
+        <input class="form-inp" id="f-rank" value="${data.rank||''}" placeholder="e.g. PSI(W), AHC">
+      </div>
+      <div>
+        <label class="form-lbl">Condemned Year (if applicable)</label>
+        <input class="form-inp" id="f-condemned-year" type="number" value="${data.condemnedYear||''}" placeholder="e.g. 2023">
+      </div>
+    </div>
+    <div class="form-actions">
+      <button class="btn" onclick="closeModalDirect()">Cancel</button>
+      <button class="btn grn" onclick="saveVehicle()">✔ Save Vehicle</button>
+    </div>`;
+}
+function saveVehicle() {
+  const reg = document.getElementById('f-reg').value.trim();
+  const model = document.getElementById('f-model').value.trim();
+  const year = parseInt(document.getElementById('f-year').value)||new Date().getFullYear();
+  const targetList = document.getElementById('f-type').value;
+  const allotted = document.getElementById('f-allotted').value.trim();
+  const allottedYear = parseInt(document.getElementById('f-allotted-year').value)||null;
+  const rank = document.getElementById('f-rank').value.trim();
+  const condemnedYear = parseInt(document.getElementById('f-condemned-year').value)||null;
+  if(!reg||!model) { alert('⚠️ Please enter Registration Number and Model.'); return; }
+  const newV = { sl:0, reg, model, year, allotted, allottedYear, rank, condemnedYear };
+  if(targetList==='CONDEMNED') newV.condemnedYear = condemnedYear;
+  if(editingRegNo) {
+    deleteFromArrays(editingRegNo);
+    addLog(`Edited vehicle: ${reg} → moved to ${targetList}`);
+  } else {
+    if(FOUR_WHEELERS.some(v=>v.reg===reg)||TWO_WHEELERS.some(v=>v.reg===reg)||CONDEMNED.some(v=>v.reg===reg)) {
+      alert('⚠️ This Registration Number already exists.'); return;
+    }
+    addLog(`Added new vehicle: ${reg} (${model}) to ${targetList}`);
+  }
+  if(targetList==='4W') FOUR_WHEELERS.unshift(newV);
+  else if(targetList==='2W') TWO_WHEELERS.unshift(newV);
+  else if(targetList==='CONDEMNED') CONDEMNED.unshift(newV);
+  if(!SERVICE_DATA.find(x=>x.reg===reg)&&targetList!=='CONDEMNED') {
+    SERVICE_DATA.unshift({sl:0,reg,model,type:targetList,totalMeterRead:0,fuelConsumed:0,kmMonth:0,lastSvc:null,nextSvc:null,insExp:null,batteryDate:null,tyreDate:null,majorRep:0,minorRep:0});
+  }
+  closeModalDirect();
+  saveData();
+  initApp();
+}
+function deleteFromArrays(reg) {
+  FOUR_WHEELERS = FOUR_WHEELERS.filter(v=>v.reg!==reg);
+  TWO_WHEELERS = TWO_WHEELERS.filter(v=>v.reg!==reg);
+  CONDEMNED = CONDEMNED.filter(v=>v.reg!==reg);
+}
+function deleteVehicle(reg) {
+  if(confirm(`⚠️ SYSTEM WARNING:\nPermanently delete vehicle [ ${reg} ] from registry?`)) {
+    deleteFromArrays(reg);
+    addLog(`Deleted vehicle: ${reg}`);
+    saveData();
+    initApp();
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+//  CRUD — SERVICE UPDATE
+// ═══════════════════════════════════════════════════════
+function openServiceModal(reg) {
+  const s = SERVICE_DATA.find(x=>x.reg===reg);
+  if(!s) { alert('⚠️ Service record not found!'); return; }
+  const defaultFuel = s.type==='2W' ? 15 : 100;
+  document.getElementById('modal-title').textContent = 'Update Service Log — ' + reg;
+  document.getElementById('modal-body').innerHTML = `
+    <input type="hidden" id="s-reg" value="${s.reg}">
+    <div class="form-grid">
+      <div><label class="form-lbl">Fuel Fixation (L)</label><input class="form-inp" id="s-fuelfixation" type="number" value="${s.fuelFixation??defaultFuel}"></div>
+      <div><label class="form-lbl">Total Meter Read (KM)</label><input class="form-inp" id="s-totmeter" type="number" value="${s.totalMeterRead||0}"></div>
+      <div><label class="form-lbl">Fuel Consumed (L)</label><input class="form-inp" id="s-fuelconsumed" type="number" value="${s.fuelConsumed||0}"></div>
+      <div><label class="form-lbl">KM This Month</label><input class="form-inp" id="s-kmmonth" type="number" value="${s.kmMonth||0}"></div>
+      <div><label class="form-lbl">Insurance Expiry Date</label><input class="form-inp" id="s-ins" type="date" value="${s.insExp||''}"></div>
+      <div><label class="form-lbl">Last Service Date</label><input class="form-inp" id="s-lsvc" type="date" value="${s.lastSvc||''}"></div>
+      <div><label class="form-lbl">Next Service Due Date</label><input class="form-inp" id="s-nsvc" type="date" value="${s.nextSvc||''}"></div>
+      <div><label class="form-lbl">Battery Changed Date</label><input class="form-inp" id="s-bat" type="date" value="${s.batteryDate||''}"></div>
+      <div><label class="form-lbl">Tyre Changed Date</label><input class="form-inp" id="s-tyre" type="date" value="${s.tyreDate||''}"></div>
+      <div><label class="form-lbl">Major Repair Cost (₹)</label><input class="form-inp" id="s-major" type="number" value="${s.majorRep||0}"></div>
+      <div><label class="form-lbl">Minor Repair Cost (₹)</label><input class="form-inp" id="s-minor" type="number" value="${s.minorRep||0}"></div>
+    </div>
+    <div class="form-actions">
+      <button class="btn" onclick="closeModalDirect()">Cancel</button>
+      <button class="btn blu" onclick="saveServiceData()">✔ Update Logs</button>
+    </div>`;
+  document.getElementById('modal-overlay').classList.add('open');
+}
+function saveServiceData() {
+  const reg = document.getElementById('s-reg').value;
+  const s = SERVICE_DATA.find(x=>x.reg===reg);
+  if(!s) return;
+  s.fuelFixation = parseInt(document.getElementById('s-fuelfixation').value)||0;
+  s.totalMeterRead = parseInt(document.getElementById('s-totmeter').value)||0;
+  s.fuelConsumed = parseInt(document.getElementById('s-fuelconsumed').value)||0;
+  s.kmMonth = parseInt(document.getElementById('s-kmmonth').value)||0;
+  s.insExp = document.getElementById('s-ins').value||null;
+  s.lastSvc = document.getElementById('s-lsvc').value||null;
+  s.nextSvc = document.getElementById('s-nsvc').value||null;
+  s.batteryDate = document.getElementById('s-bat').value||null;
+  s.tyreDate = document.getElementById('s-tyre').value||null;
+  s.majorRep = parseInt(document.getElementById('s-major').value)||0;
+  s.minorRep = parseInt(document.getElementById('s-minor').value)||0;
+  closeModalDirect();
+  addLog(`Updated service log: ${reg}`);
+  saveData();
+  initApp();
+}
+
+// ── COMPLIANCE UPDATE MODAL (focused: Ins, Battery, Tyre, Repair) ──
+function openComplianceModal(reg) {
+  const s = SERVICE_DATA.find(x=>x.reg===reg);
+  if(!s) { alert('⚠️ Record not found!'); return; }
+  const totalRep = (s.majorRep||0)+(s.minorRep||0);
+  document.getElementById('modal-title').textContent = 'Update Compliance — ' + reg;
+  document.getElementById('modal-body').innerHTML = `
+    <input type="hidden" id="c-reg" value="${s.reg}">
+    <div class="form-grid">
+      <div><label class="form-lbl">Insurance Expiry Date</label><input class="form-inp" id="c-ins" type="date" value="${s.insExp||''}"></div>
+      <div><label class="form-lbl">Battery Changed Date</label><input class="form-inp" id="c-bat" type="date" value="${s.batteryDate||''}"></div>
+      <div><label class="form-lbl">Tyre Changed Date</label><input class="form-inp" id="c-tyre" type="date" value="${s.tyreDate||''}"></div>
+      <div><label class="form-lbl">Total Repair Amount (₹)</label><input class="form-inp" id="c-totalrep" type="number" value="${totalRep}"></div>
+    </div>
+    <div class="form-actions">
+      <button class="btn" onclick="closeModalDirect()">Cancel</button>
+      <button class="btn blu" onclick="saveComplianceData()">✔ Update Compliance</button>
+    </div>`;
+  document.getElementById('modal-overlay').classList.add('open');
+}
+function saveComplianceData() {
+  const reg = document.getElementById('c-reg').value;
+  const s = SERVICE_DATA.find(x=>x.reg===reg);
+  if(!s) return;
+  s.insExp = document.getElementById('c-ins').value||null;
+  s.batteryDate = document.getElementById('c-bat').value||null;
+  s.tyreDate = document.getElementById('c-tyre').value||null;
+  s.majorRep = parseInt(document.getElementById('c-totalrep').value)||0;
+  s.minorRep = 0;
+  closeModalDirect();
+  addLog(`Updated compliance: ${reg}`);
+  saveData();
+  initApp();
+}
+
+// ═══════════════════════════════════════════════════════
+//  DATA MANAGEMENT PAGE
+// ═══════════════════════════════════════════════════════
+function refreshStorageStatus() {
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    if (stored) {
+      const d = JSON.parse(stored);
+      const size = new Blob([stored]).size;
+      const lastSaved = d.lastSaved ? new Date(d.lastSaved).toLocaleString('en-IN') : 'Unknown';
+      document.getElementById('storage-status').innerHTML = `
+        ✅ Data stored in browser localStorage<br>
+        📦 Storage size: ${(size/1024).toFixed(1)} KB<br>
+        📋 4-Wheelers: ${(d.fourWheelers||[]).length} &nbsp;|&nbsp; 2-Wheelers: ${(d.twoWheelers||[]).length} &nbsp;|&nbsp; Condemned: ${(d.condemned||[]).length}<br>
+        🕐 Last saved: ${lastSaved}`;
+    } else {
+      document.getElementById('storage-status').innerHTML = '⚠️ No saved data found in localStorage yet.';
+    }
+  } catch(e) {
+    document.getElementById('storage-status').innerHTML = '❌ Error reading storage: ' + e.message;
+  }
+}
+function forceSave() {
+  saveData('Manual force save triggered');
+  refreshStorageStatus();
+  alert('✅ Data saved successfully to localStorage!');
+}
+
+</script>
+</body>
+</html>
